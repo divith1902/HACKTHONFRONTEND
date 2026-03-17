@@ -1,0 +1,988 @@
+{% extends "base.html" %}
+
+{% block page_title %}IMAGE ANALYSIS{% endblock %}
+
+{% block content %}
+<style>
+    /* Image Steganography Analysis Page Specific Styles - COMPLETELY UNCHANGED */
+    .image-analysis-container {
+        position: relative;
+        min-height: calc(100vh - 200px);
+        padding: 2rem 0;
+        overflow-x: hidden;
+    }
+
+    /* Decoding Background Animation */
+    .decoding-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.15;
+    }
+
+    .floating-binary {
+        position: absolute;
+        font-family: var(--font-mono);
+        font-size: 1.2rem;
+        white-space: nowrap;
+        animation: floatBinary 25s linear infinite;
+        text-shadow: 0 0 10px currentColor;
+    }
+
+    .floating-binary:nth-child(1) { color: #00ff9c; top: 10%; left: -10%; animation-duration: 28s; }
+    .floating-binary:nth-child(2) { color: #8a2be2; top: 25%; left: -15%; animation-duration: 32s; animation-delay: 2s; }
+    .floating-binary:nth-child(3) { color: #ff4d6d; top: 40%; left: -20%; animation-duration: 26s; animation-delay: 4s; }
+    .floating-binary:nth-child(4) { color: #ffaa00; top: 55%; left: -8%; animation-duration: 30s; animation-delay: 1s; }
+    .floating-binary:nth-child(5) { color: #bf40bf; top: 70%; left: -25%; animation-duration: 34s; animation-delay: 3s; }
+    .floating-binary:nth-child(6) { color: #00ffff; top: 85%; left: -30%; animation-duration: 29s; animation-delay: 5s; }
+    .floating-binary:nth-child(7) { color: #ff6b9d; top: 15%; left: -35%; animation-duration: 31s; animation-delay: 2.5s; }
+    .floating-binary:nth-child(8) { color: #9b59b6; top: 45%; left: -40%; animation-duration: 27s; animation-delay: 4.5s; }
+    .floating-binary:nth-child(9) { color: #2ecc71; top: 65%; left: -45%; animation-duration: 33s; animation-delay: 1.5s; }
+    .floating-binary:nth-child(10) { color: #e74c3c; top: 80%; left: -50%; animation-duration: 35s; animation-delay: 3.5s; }
+
+    @keyframes floatBinary {
+        0% {
+            transform: translateX(0) rotate(0deg);
+            opacity: 0.2;
+        }
+        50% {
+            opacity: 0.5;
+        }
+        100% {
+            transform: translateX(calc(100vw + 100%)) rotate(5deg);
+            opacity: 0.2;
+        }
+    }
+
+    /* Decoding Particles */
+    .decoding-particle {
+        position: absolute;
+        width: 2px;
+        height: 2px;
+        background: #00ff9c;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #00ff9c;
+        animation: particleFloat 15s linear infinite;
+    }
+
+    @keyframes particleFloat {
+        0% {
+            transform: translateY(0) translateX(0);
+            opacity: 0;
+        }
+        10% {
+            opacity: 0.5;
+        }
+        90% {
+            opacity: 0.5;
+        }
+        100% {
+            transform: translateY(-100vh) translateX(100vw);
+            opacity: 0;
+        }
+    }
+
+    /* Upload Card */
+    .upload-card {
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        max-width: 800px;
+        margin: 0 auto 3rem;
+        background: rgba(11, 18, 33, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 32px;
+        padding: 2.5rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        animation: borderGlow 4s ease-in-out infinite;
+        border: 2px solid transparent;
+    }
+
+    @keyframes borderGlow {
+        0%, 100% {
+            border-color: #8a2be2;
+            box-shadow: 0 0 30px rgba(138, 43, 226, 0.3);
+        }
+        33% {
+            border-color: #00ff9c;
+            box-shadow: 0 0 30px rgba(0, 255, 156, 0.3);
+        }
+        66% {
+            border-color: #bf40bf;
+            box-shadow: 0 0 30px rgba(191, 64, 191, 0.3);
+        }
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-header h2 {
+        font-size: 2rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, #00ff9c, #8a2be2, #bf40bf);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: 'JetBrains Mono', monospace;
+        letter-spacing: 2px;
+        margin-bottom: 0.5rem;
+    }
+
+    .header-glow {
+        width: 150px;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, #00ff9c, #8a2be2, #bf40bf, transparent);
+        margin: 0 auto;
+        border-radius: 2px;
+    }
+
+    /* Steganography Upload Zone */
+    .stego-upload-zone {
+        border: 2px dashed rgba(138, 43, 226, 0.3);
+        border-radius: 24px;
+        padding: 3rem 2rem;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.02);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stego-upload-zone:hover {
+        border-color: #8a2be2;
+        background: rgba(138, 43, 226, 0.05);
+        box-shadow: 0 0 40px rgba(138, 43, 226, 0.2);
+    }
+
+    .stego-upload-zone.drag-over {
+        border-color: #00ff9c;
+        background: rgba(0, 255, 156, 0.05);
+        transform: scale(1.02);
+    }
+
+    .stego-upload-icon {
+        font-size: 5rem;
+        margin-bottom: 1rem;
+        animation: iconDecode 3s ease-in-out infinite;
+        filter: drop-shadow(0 0 20px currentColor);
+    }
+
+    .stego-upload-icon i {
+        background: linear-gradient(135deg, #00ff9c, #8a2be2, #bf40bf);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    @keyframes iconDecode {
+        0%, 100% {
+            transform: scale(1) rotate(0deg);
+        }
+        25% {
+            transform: scale(1.1) rotate(5deg);
+        }
+        75% {
+            transform: scale(1.1) rotate(-5deg);
+        }
+    }
+
+    .stego-upload-zone h3 {
+        font-size: 1.8rem;
+        margin-bottom: 0.5rem;
+        color: #ffffff;
+        font-family: var(--font-mono);
+    }
+
+    .stego-upload-zone p {
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+        font-size: 1.1rem;
+    }
+
+    .image-format-badges {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin: 1.5rem 0;
+        flex-wrap: wrap;
+    }
+
+    .format-badge {
+        padding: 0.5rem 1.2rem;
+        background: rgba(138, 43, 226, 0.1);
+        border: 1px solid #8a2be2;
+        border-radius: 30px;
+        color: #8a2be2;
+        font-family: var(--font-mono);
+        font-size: 1rem;
+        font-weight: 600;
+        animation: badgePulse 2s ease-in-out infinite;
+    }
+
+    .format-badge:nth-child(2) {
+        border-color: #00ff9c;
+        color: #00ff9c;
+        background: rgba(0, 255, 156, 0.1);
+        animation-delay: 0.5s;
+    }
+
+    .format-badge:nth-child(3) {
+        border-color: #bf40bf;
+        color: #bf40bf;
+        background: rgba(191, 64, 191, 0.1);
+        animation-delay: 1s;
+    }
+
+    .format-badge:nth-child(4) {
+        border-color: #ffaa00;
+        color: #ffaa00;
+        background: rgba(255, 170, 0, 0.1);
+        animation-delay: 1.5s;
+    }
+
+    @keyframes badgePulse {
+        0%, 100% {
+            transform: scale(1);
+            opacity: 0.8;
+        }
+        50% {
+            transform: scale(1.05);
+            opacity: 1;
+        }
+    }
+
+    .file-input-hidden {
+        display: none;
+    }
+
+    .stego-browse-btn {
+        background: linear-gradient(135deg, rgba(138, 43, 226, 0.2), rgba(0, 255, 156, 0.2));
+        border: 1px solid #8a2be2;
+        color: #ffffff;
+        padding: 1rem 2.5rem;
+        border-radius: 40px;
+        font-family: var(--font-mono);
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-top: 1rem;
+    }
+
+    .stego-browse-btn:hover {
+        background: linear-gradient(135deg, #8a2be2, #00ff9c);
+        border-color: transparent;
+        box-shadow: 0 0 30px rgba(138, 43, 226, 0.5);
+        transform: translateY(-2px);
+    }
+
+    .upload-hint {
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.4);
+        margin-top: 1.5rem;
+        font-family: var(--font-mono);
+    }
+
+    .image-preview-container {
+        margin-top: 2rem;
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 16px;
+        border: 1px solid rgba(138, 43, 226, 0.3);
+    }
+
+    .image-thumbnail {
+        width: 80px;
+        height: 80px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px solid #00ff9c;
+        box-shadow: 0 0 20px rgba(0, 255, 156, 0.3);
+    }
+
+    .image-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .image-info {
+        flex: 1;
+        font-family: var(--font-mono);
+    }
+
+    .image-name {
+        color: #00ff9c;
+        font-size: 1.1rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .image-size {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .remove-image {
+        color: #ff4d6d;
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: all 0.3s ease;
+    }
+
+    .remove-image:hover {
+        transform: scale(1.2);
+        color: #ff6b6b;
+    }
+
+    /* Analyze Button */
+    .analyze-btn-container {
+        text-align: center;
+        margin-top: 2rem;
+    }
+
+    .analyze-btn {
+        position: relative;
+        padding: 1.3rem 4rem;
+        background: linear-gradient(135deg, #00ff9c, #8a2be2, #bf40bf);
+        border: none;
+        border-radius: 60px;
+        color: #ffffff;
+        font-family: var(--font-mono);
+        font-size: 1.3rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 0 30px rgba(138, 43, 226, 0.5);
+        min-width: 300px;
+        animation: analyzePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes analyzePulse {
+        0%, 100% {
+            box-shadow: 0 0 30px rgba(138, 43, 226, 0.5);
+        }
+        50% {
+            box-shadow: 0 0 60px rgba(0, 255, 156, 0.7);
+        }
+    }
+
+    .analyze-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0 50px rgba(191, 64, 191, 0.8);
+    }
+
+    .analyze-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: buttonShine 3s infinite;
+    }
+
+    .analyze-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        animation: none;
+    }
+
+    @keyframes buttonShine {
+        0% { left: -100%; }
+        20% { left: 100%; }
+        100% { left: 100%; }
+    }
+
+    /* Results Cards Grid */
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin: 3rem 0;
+        position: relative;
+        z-index: 10;
+    }
+
+    .result-card {
+        position: relative;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 2rem 1.5rem;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--card-color);
+        box-shadow: 0 0 30px var(--card-glow);
+    }
+
+    .card-risk { 
+        --card-color: #ffaa00; 
+        --card-glow: rgba(255, 170, 0, 0.3);
+    }
+    .card-attack { 
+        --card-color: #ff4d6d; 
+        --card-glow: rgba(255, 77, 109, 0.3);
+    }
+    .card-ai { 
+        --card-color: #8a2be2; 
+        --card-glow: rgba(138, 43, 226, 0.3);
+    }
+
+    .result-card .card-title {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-card .card-title i {
+        font-size: 1.5rem;
+        color: var(--card-color);
+        filter: drop-shadow(0 0 10px var(--card-color));
+    }
+
+    .result-card .card-title h3 {
+        font-size: 1.2rem;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        margin: 0;
+    }
+
+    /* Risk Score Styles */
+    .risk-score-container {
+        text-align: center;
+        padding: 1rem 0;
+    }
+
+    .risk-percentage {
+        font-size: 3.5rem;
+        font-weight: 700;
+        font-family: var(--font-mono);
+        color: #ffaa00;
+        text-shadow: 0 0 20px rgba(255, 170, 0, 0.5);
+        margin-bottom: 1rem;
+    }
+
+    .progress-bar-container {
+        width: 100%;
+        height: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 1.5rem 0;
+    }
+
+    .progress-fill-risk {
+        height: 100%;
+        width: 65%;
+        background: linear-gradient(90deg, #00ffd0, #ffaa00, #ff4d6d);
+        border-radius: 10px;
+        animation: progressPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes progressPulse {
+        0%, 100% { opacity: 0.9; }
+        50% { opacity: 1; }
+    }
+
+    .risk-labels {
+        display: flex;
+        justify-content: space-between;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        font-family: var(--font-mono);
+    }
+
+    /* Attack Vectors List */
+    .attack-vectors-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .vector-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.8rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        border-left: 3px solid transparent;
+    }
+
+    .vector-item.critical {
+        border-left-color: #ff4d6d;
+    }
+
+    .vector-item.warning {
+        border-left-color: #ffaa00;
+    }
+
+    .vector-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+        transform: translateX(5px);
+    }
+
+    .vector-icon {
+        color: #ff4d6d;
+        filter: drop-shadow(0 0 5px #ff4d6d);
+    }
+
+    .vector-icon.warning {
+        color: #ffaa00;
+        filter: drop-shadow(0 0 5px #ffaa00);
+    }
+
+    .vector-text {
+        flex: 1;
+        color: #ffffff;
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+    }
+
+    .vector-badge {
+        padding: 0.2rem 0.6rem;
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        border-radius: 20px;
+        color: #ff4d6d;
+        font-size: 0.7rem;
+        font-family: var(--font-mono);
+    }
+
+    .vector-badge.warning {
+        background: rgba(255, 170, 0, 0.15);
+        border-color: #ffaa00;
+        color: #ffaa00;
+    }
+
+    /* AI Analysis */
+    .ai-analysis-content {
+        font-family: var(--font-mono);
+        font-size: 0.95rem;
+        line-height: 1.8;
+        color: #e0e0e0;
+    }
+
+    .ai-analysis-content p {
+        margin-bottom: 1rem;
+        padding: 0.5rem;
+        background: rgba(138, 43, 226, 0.05);
+        border-radius: 8px;
+        border-left: 3px solid #8a2be2;
+    }
+
+    .analysis-tag {
+        display: inline-block;
+        padding: 0.2rem 0.6rem;
+        background: rgba(138, 43, 226, 0.2);
+        border-radius: 4px;
+        color: #bf40bf;
+        font-size: 0.8rem;
+        margin-right: 0.5rem;
+    }
+
+    /* Extraction Panel */
+    .extraction-panel {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 255, 156, 0.2);
+        border-radius: 24px;
+        padding: 2rem;
+        margin: 3rem 0;
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+    .extraction-panel:hover {
+        border-color: #00ff9c;
+        box-shadow: 0 0 40px rgba(0, 255, 156, 0.2);
+    }
+
+    .extraction-panel::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: repeating-linear-gradient(
+            0deg,
+            rgba(0, 255, 156, 0.02) 0px,
+            rgba(0, 255, 156, 0.02) 2px,
+            transparent 2px,
+            transparent 4px
+        );
+        pointer-events: none;
+        animation: scanLines 8s linear infinite;
+    }
+
+    @keyframes scanLines {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(20px); }
+    }
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .panel-header h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        color: #00ff9c;
+        font-family: var(--font-mono);
+        font-size: 1.5rem;
+        margin: 0;
+        text-shadow: 0 0 10px rgba(0, 255, 156, 0.3);
+    }
+
+    .decoding-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: rgba(0, 255, 156, 0.1);
+        border: 1px solid #00ff9c;
+        border-radius: 30px;
+        color: #00ff9c;
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+    }
+
+    .decoding-dot {
+        width: 10px;
+        height: 10px;
+        background: #00ff9c;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #00ff9c;
+        animation: decodingPulse 1s steps(2) infinite;
+    }
+
+    @keyframes decodingPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    .extracted-data-container {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 16px;
+        padding: 1.5rem;
+        font-family: var(--font-mono);
+        border: 1px solid rgba(0, 255, 156, 0.2);
+    }
+
+    .data-line {
+        color: #00ff9c;
+        font-size: 1rem;
+        line-height: 2;
+        border-bottom: 1px dashed rgba(0, 255, 156, 0.2);
+        padding: 0.5rem 0;
+        animation: typewriter 0.5s steps(20) forwards;
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    .data-line:nth-child(1) { animation: revealLine 0.3s ease forwards; animation-delay: 0.1s; }
+    .data-line:nth-child(2) { animation: revealLine 0.3s ease forwards; animation-delay: 0.4s; }
+    .data-line:nth-child(3) { animation: revealLine 0.3s ease forwards; animation-delay: 0.7s; }
+    .data-line:nth-child(4) { animation: revealLine 0.3s ease forwards; animation-delay: 1s; }
+    .data-line:nth-child(5) { animation: revealLine 0.3s ease forwards; animation-delay: 1.3s; }
+
+    @keyframes revealLine {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .data-line:last-child {
+        border-bottom: none;
+    }
+
+    .data-key {
+        color: #bf40bf;
+        margin-right: 1rem;
+    }
+
+    .data-value {
+        color: #00ff9c;
+    }
+
+    .data-equals {
+        color: #ffaa00;
+        margin: 0 0.5rem;
+    }
+
+    .cursor {
+        display: inline-block;
+        width: 10px;
+        height: 1.2rem;
+        background: #00ff9c;
+        margin-left: 0.5rem;
+        animation: blink 1s step-end infinite;
+        vertical-align: middle;
+    }
+
+    @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .results-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .upload-card {
+            padding: 1.5rem;
+        }
+
+        .page-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .stego-upload-zone h3 {
+            font-size: 1.4rem;
+        }
+
+        .image-format-badges {
+            gap: 0.5rem;
+        }
+
+        .format-badge {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.9rem;
+        }
+
+        .results-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .analyze-btn {
+            width: 100%;
+            min-width: auto;
+            font-size: 1.1rem;
+            padding: 1rem;
+        }
+
+        .image-preview-container {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .panel-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .floating-binary {
+            font-size: 0.9rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .page-header h2 {
+            font-size: 1.3rem;
+        }
+
+        .stego-upload-zone {
+            padding: 2rem 1rem;
+        }
+
+        .stego-upload-zone h3 {
+            font-size: 1.2rem;
+        }
+
+        .format-badge {
+            font-size: 0.8rem;
+            padding: 0.3rem 0.6rem;
+        }
+
+        .risk-percentage {
+            font-size: 2.5rem;
+        }
+
+        .data-line {
+            font-size: 0.85rem;
+        }
+    }
+</style>
+
+<div class="image-analysis-container">
+    <!-- Decoding Background Animation -->
+    <div class="decoding-bg" id="decodingBg"></div>
+
+    <!-- Floating Binary and Code -->
+    <div class="decoding-bg">
+        <div class="floating-binary">0101010101</div>
+        <div class="floating-binary">hidden_payload()</div>
+        <div class="floating-binary">decode_pixel()</div>
+        <div class="floating-binary">extract_data()</div>
+        <div class="floating-binary">stego_layer</div>
+        <div class="floating-binary">LSB_decode()</div>
+        <div class="floating-binary">0x7F3A2B</div>
+        <div class="floating-binary">pixel_shift</div>
+        <div class="floating-binary">encrypt_layer</div>
+        <div class="floating-binary">01001110</div>
+    </div>
+
+    <!-- Main Upload Card -->
+    <div class="upload-card">
+        <div class="page-header">
+            <h2>STEGANOGRAPHY ANALYSIS</h2>
+            <div class="header-glow"></div>
+        </div>
+
+        <!-- Upload Area -->
+        <div class="stego-upload-zone" id="stegoDropZone">
+            <div class="stego-upload-icon">
+                <i class="fas fa-image"></i>
+            </div>
+            <h3>Decode Hidden Data</h3>
+            <p>Drag & drop image or click to browse</p>
+            
+            <div class="image-format-badges">
+                <span class="format-badge">PNG</span>
+                <span class="format-badge">JPG</span>
+                <span class="format-badge">JPEG</span>
+                <span class="format-badge">BMP</span>
+            </div>
+
+            <!-- File Input - ADDED ID -->
+            <input type="file" id="imageFileInput" class="file-input-hidden" accept=".png,.jpg,.jpeg,.bmp">
+            
+            <button type="button" class="stego-browse-btn" id="imageBrowseBtn">
+                <i class="fas fa-folder-open"></i> SELECT IMAGE
+            </button>
+
+            <div class="upload-hint">
+                <i class="fas fa-shield-alt"></i> Maximum file size: 10 MB
+            </div>
+
+            <!-- Image Preview (hidden by default) -->
+            <div class="image-preview-container" id="imagePreview" style="display: none;">
+                <div class="image-thumbnail" id="imageThumbnail"></div>
+                <div class="image-info">
+                    <div class="image-name" id="imageName"></div>
+                    <div class="image-size" id="imageSize"></div>
+                </div>
+                <i class="fas fa-times remove-image" id="removeImage"></i>
+            </div>
+        </div>
+
+        <!-- Analyze Button - ADDED ID -->
+        <div class="analyze-btn-container">
+            <button class="analyze-btn" id="imageScanBtn">
+                <i class="fas fa-microchip" style="margin-right: 10px;"></i>
+                ANALYZE IMAGE
+            </button>
+        </div>
+    </div>
+
+    <!-- Results Cards - ADDED IDs for dynamic content -->
+    <div class="results-grid">
+        <!-- Card 1: Risk Score -->
+        <div class="result-card card-risk" id="riskCard">
+            <div class="card-title">
+                <i class="fas fa-chart-pie"></i>
+                <h3>RISK SCORE</h3>
+            </div>
+            <div class="risk-score-container">
+                <div class="risk-percentage" id="imageRiskScore">0</div>
+                <div class="progress-bar-container">
+                    <div class="progress-fill-risk" id="riskProgressFill" style="width: 0%;"></div>
+                </div>
+                <div class="risk-labels">
+                    <span>LOW</span>
+                    <span>MEDIUM</span>
+                    <span>HIGH</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Attack Vectors -->
+        <div class="result-card card-attack" id="attackCard">
+            <div class="card-title">
+                <i class="fas fa-bug"></i>
+                <h3>ATTACK VECTORS</h3>
+            </div>
+            <div class="attack-vectors-list" id="imageAttackVectors">
+                <div class="vector-item">
+                    <span class="vector-text">No vectors detected</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3: AI Analysis -->
+        <div class="result-card card-ai" id="aiCard">
+            <div class="card-title">
+                <i class="fas fa-brain"></i>
+                <h3>AI ANALYSIS</h3>
+            </div>
+            <div class="ai-analysis-content" id="imageAIAnalysis">
+                <p>No analysis yet</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Data Extraction Panel - ADDED ID -->
+    <div class="extraction-panel">
+        <div class="panel-header">
+            <h3>
+                <i class="fas fa-terminal"></i>
+                HIDDEN DATA EXTRACTION
+            </h3>
+            <div class="decoding-badge">
+                <span class="decoding-dot"></span>
+                DECODING LIVE
+            </div>
+        </div>
+        <div class="extracted-data-container" id="hiddenTextOutput">
+            <div class="data-line">
+                <span class="data-key">hidden_message</span>
+                <span class="data-equals">=</span>
+                <span class="data-value">"—"</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/image_analysis.js') }}"></script>
+{% endblock %}

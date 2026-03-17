@@ -1,0 +1,638 @@
+{% extends "base.html" %}
+
+{% block page_title %}SOC DASHBOARD{% endblock %}
+
+{% block content %}
+<style>
+    /* Dashboard-specific styles */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .stat-card::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: linear-gradient(180deg, var(--neon-blue), var(--neon-blue-light));
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--neon-blue);
+        box-shadow: 0 15px 30px -10px rgba(58, 160, 255, 0.5);
+    }
+
+    .stat-icon {
+        font-size: 2rem;
+        color: var(--neon-blue);
+        margin-bottom: 1rem;
+        opacity: 0.8;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        color: #ffffff;
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-trend {
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .trend-up { color: var(--safe); }
+    .trend-down { color: var(--malicious); }
+
+    /* Scan Console Styles - ROW 1 */
+    .scan-console {
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        position: relative;
+        overflow: visible;
+    }
+
+    .scan-console::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        background: linear-gradient(45deg, var(--neon-blue), var(--malicious), var(--neon-blue));
+        border-radius: 22px;
+        z-index: -1;
+        animation: borderGlow 3s linear infinite;
+        opacity: 0.5;
+    }
+
+    @keyframes borderGlow {
+        0%, 100% { opacity: 0.3; }
+        50% { opacity: 0.7; }
+    }
+
+    .scan-console-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .scan-console-title {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--neon-blue-light);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    .scan-console-status {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+
+    .status-led {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--safe);
+        box-shadow: 0 0 10px var(--safe);
+        animation: pulse 2s infinite;
+    }
+
+    .scan-input-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr auto;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .input-group {
+        position: relative;
+        height: 48px;
+    }
+
+    .glass-input {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+    .glass-input:hover {
+        border-color: var(--neon-blue);
+        box-shadow: 0 0 20px rgba(58, 160, 255, 0.3);
+    }
+
+    .input-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--neon-blue);
+        z-index: 2;
+    }
+
+    .cyber-input {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        border: none;
+        padding: 0 12px 0 40px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .cyber-input:focus {
+        outline: none;
+    }
+
+    .cyber-input::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+        font-family: 'Inter', sans-serif;
+    }
+
+    .file-input {
+        position: relative;
+        cursor: pointer;
+    }
+
+    .cyber-file-input {
+        position: absolute;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+        z-index: 3;
+    }
+
+    .file-label {
+        position: absolute;
+        left: 40px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 0.9rem;
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .input-glow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at 50% 50%, rgba(58, 160, 255, 0.2), transparent 70%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+    }
+
+    .input-group:hover .input-glow {
+        opacity: 1;
+    }
+
+    .scan-button {
+        position: relative;
+        height: 48px;
+        padding: 0 2rem;
+        background: linear-gradient(135deg, var(--neon-blue), var(--malicious));
+        border: none;
+        border-radius: 12px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        white-space: nowrap;
+    }
+
+    .scan-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 30px rgba(255, 77, 109, 0.5);
+    }
+
+    .button-glow {
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: buttonShine 3s infinite;
+    }
+
+    @keyframes buttonShine {
+        0% { left: -100%; }
+        20% { left: 100%; }
+        100% { left: 100%; }
+    }
+
+    /* Analysis Grid - ROW 3 */
+    .analysis-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .analysis-card {
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .analysis-card:hover {
+        border-color: var(--neon-blue);
+        box-shadow: 0 0 30px rgba(58, 160, 255, 0.2);
+        transform: translateY(-2px);
+    }
+
+    .analysis-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--neon-blue), var(--malicious), transparent);
+        transform: translateX(-100%);
+        transition: transform 0.5s ease;
+    }
+
+    .analysis-card:hover::before {
+        transform: translateX(100%);
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .card-header i {
+        font-size: 1.2rem;
+        color: var(--neon-blue);
+    }
+
+    .card-header h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--neon-blue-light);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.8rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .info-label i {
+        font-size: 0.8rem;
+        color: var(--neon-blue);
+        opacity: 0.7;
+    }
+
+    .info-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+        color: #ffffff;
+    }
+
+    .risk-badge {
+        padding: 0.2rem 0.6rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid var(--malicious);
+        color: var(--malicious);
+    }
+
+    .rating-good {
+        color: var(--safe);
+    }
+
+    .rating-warning {
+        color: var(--suspicious);
+    }
+
+    .rating-bad {
+        color: var(--malicious);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+        .scan-input-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .analysis-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .analysis-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.2); }
+    }
+</style>
+
+<!-- ROW 1: Scan Console -->
+<div class="scan-console glass-card">
+    <div class="scan-console-header">
+        <div class="scan-console-title">
+            <i class="fas fa-terminal"></i>
+            <span>CYBER SCAN CONSOLE</span>
+        </div>
+        <div class="scan-console-status">
+            <span class="status-led"></span>
+            <span>Ready</span>
+        </div>
+    </div>
+    
+    <div class="scan-input-grid">
+        <!-- URL Input -->
+        <div class="input-group glass-input">
+            <i class="fas fa-link input-icon"></i>
+            <input type="text" id="scanInput" placeholder="Enter URL / Domain to scan..." class="cyber-input">
+            <div class="input-glow"></div>
+        </div>
+        
+        <!-- File Upload -->
+        <div class="input-group glass-input file-input">
+            <i class="fas fa-file input-icon"></i>
+            <input type="file" id="fileInput" class="cyber-file-input">
+            <label for="fileInput" class="file-label">Upload file...</label>
+            <div class="input-glow"></div>
+        </div>
+        
+        <!-- Image Upload -->
+        <div class="input-group glass-input file-input">
+            <i class="fas fa-image input-icon"></i>
+            <input type="file" id="imageInput" accept="image/*" class="cyber-file-input">
+            <label for="imageInput" class="file-label">Upload image...</label>
+            <div class="input-glow"></div>
+        </div>
+        
+        <!-- Scan Button -->
+        <button class="scan-button" id="scanBtn">
+            <span>SCAN NOW</span>
+            <i class="fas fa-shield-halved"></i>
+            <div class="button-glow"></div>
+        </button>
+    </div>
+</div>
+
+<!-- ROW 2: Statistics Cards (Your existing 5 cards) -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-shield"></i>
+        </div>
+        <div class="stat-label">Total Scans</div>
+        <div class="stat-value" id="totalScans">24,847</div>
+        <div class="stat-trend">
+            <i class="fas fa-arrow-up trend-up"></i>
+            <span class="trend-up">+12.3%</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-skull" style="color: var(--malicious);"></i>
+        </div>
+        <div class="stat-label">Malicious Threats</div>
+        <div class="stat-value" id="maliciousCount" style="color: var(--malicious);">1,342</div>
+        <div class="stat-trend">
+            <i class="fas fa-arrow-up trend-down"></i>
+            <span class="trend-down">+5.2%</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-exclamation-triangle" style="color: var(--suspicious);"></i>
+        </div>
+        <div class="stat-label">Suspicious Threats</div>
+        <div class="stat-value" id="suspiciousCount" style="color: var(--suspicious);">2,128</div>
+        <div class="stat-trend">
+            <i class="fas fa-arrow-down trend-up"></i>
+            <span class="trend-up">-8.1%</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-check-circle" style="color: var(--safe);"></i>
+        </div>
+        <div class="stat-label">Safe Scans</div>
+        <div class="stat-value" id="safeCount" style="color: var(--safe);">21,377</div>
+        <div class="stat-trend">
+            <i class="fas fa-arrow-up trend-up"></i>
+            <span class="trend-up">+15.3%</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-robot" style="color: var(--neon-blue-light);"></i>
+        </div>
+        <div class="stat-label">AI Phishing Detected</div>
+        <div class="stat-value" id="aiCount" style="color: var(--neon-blue-light);">2,456</div>
+        <div class="stat-trend">
+            <i class="fas fa-chart-line" style="color: var(--neon-blue);"></i>
+            <span style="color: var(--neon-blue);">98.5% acc</span>
+        </div>
+    </div>
+</div>
+
+<!-- ROW 3: Analysis Grid -->
+<div class="analysis-grid">
+    <!-- Card 1: Domain Information -->
+    <div class="analysis-card">
+        <div class="card-header">
+            <i class="fas fa-globe"></i>
+            <h3>Domain Information</h3>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-clock"></i> Domain Age</span>
+            <span class="info-value" id="domainAge">2 years, 3 months</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-building"></i> Registrar</span>
+            <span class="info-value">GoDaddy</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-database"></i> DNS Records</span>
+            <span class="info-value">5 records</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-server"></i> Hosting</span>
+            <span class="info-value">Cloudflare</span>
+        </div>
+    </div>
+
+    <!-- Card 2: URL Information -->
+    <div class="analysis-card">
+        <div class="card-header">
+            <i class="fas fa-link"></i>
+            <h3>URL Information</h3>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-code-branch"></i> Redirect Chain</span>
+            <span class="info-value">3 redirects</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-lock"></i> SSL Certificate</span>
+            <span class="info-value rating-good" id="sslStatus">Valid</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-network-wired"></i> IP Address</span>
+            <span class="info-value">192.168.1.1</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-chart-bar"></i> URL Entropy</span>
+            <span class="info-value rating-warning">4.2 (High)</span>
+        </div>
+    </div>
+
+    <!-- Card 3: Threat Information -->
+    <div class="analysis-card">
+        <div class="card-header">
+            <i class="fas fa-shield-halved"></i>
+            <h3>Threat Information</h3>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-gauge-high"></i> Risk Score</span>
+            <span class="risk-badge" id="riskScore">92/100</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-brain"></i> ML Detection</span>
+            <span class="info-value rating-bad">Phishing</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-flag"></i> Phishing Indicators</span>
+            <span class="info-value">8 detected</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-list"></i> Blacklist Results</span>
+            <span class="info-value rating-bad">3 lists</span>
+        </div>
+    </div>
+
+    <!-- Card 4: Security Measures -->
+    <div class="analysis-card">
+        <div class="card-header">
+            <i class="fas fa-shield"></i>
+            <h3>Security Measures</h3>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-lock"></i> HTTPS Enabled</span>
+            <span class="info-value rating-good" id="securityRating">Yes</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-exchange-alt"></i> SPF Record</span>
+            <span class="info-value rating-good">Valid</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-envelope"></i> DMARC Policy</span>
+            <span class="info-value rating-warning">Quarantine</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label"><i class="fas fa-star"></i> Security Rating</span>
+            <span class="info-value rating-good">B+</span>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden input for CSRF if needed -->
+<input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

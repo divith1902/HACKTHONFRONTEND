@@ -1,0 +1,656 @@
+{% extends "base.html" %}
+
+{% block page_title %}NETWORK SCANNER{% endblock %}
+
+{% block content %}
+<style>
+    /* Network Scanner Page Styles - COMPLETELY UNCHANGED */
+    .network-scan-container {
+        position: relative;
+        min-height: calc(100vh - 200px);
+        padding: 2rem 0;
+        overflow-x: hidden;
+    }
+
+    /* Network Background Animation */
+    .network-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.15;
+    }
+
+    .network-node {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        background: #00ffff;
+        border-radius: 50%;
+        box-shadow: 0 0 20px #00ffff;
+        animation: nodePulse 3s ease-in-out infinite;
+    }
+
+    .network-line {
+        position: absolute;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #00ffff, transparent);
+        transform-origin: left;
+        animation: lineFlow 4s linear infinite;
+    }
+
+    @keyframes nodePulse {
+        0%, 100% { opacity: 0.3; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.5); }
+    }
+
+    @keyframes lineFlow {
+        0% { opacity: 0; }
+        50% { opacity: 0.5; }
+        100% { opacity: 0; }
+    }
+
+    /* Search Section */
+    .search-section {
+        position: relative;
+        z-index: 10;
+        max-width: 900px;
+        margin: 0 auto 3rem;
+    }
+
+    .search-glass {
+        background: rgba(11, 18, 33, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 255, 255, 0.3);
+        border-radius: 60px;
+        padding: 0.5rem 0.5rem 0.5rem 2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        animation: searchPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes searchPulse {
+        0%, 100% {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5),
+                        0 0 0 1px rgba(0, 255, 255, 0.2);
+        }
+        50% {
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6),
+                        0 0 0 2px rgba(0, 255, 255, 0.4);
+        }
+    }
+
+    .search-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        padding: 1.2rem 0;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+    }
+
+    .search-input:focus {
+        outline: none;
+    }
+
+    .search-input::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+    }
+
+    .network-scan-btn {
+        position: relative;
+        padding: 1rem 2.5rem;
+        background: linear-gradient(135deg, #00ffff, #008080);
+        border: none;
+        border-radius: 50px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+    }
+
+    .network-scan-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+    }
+
+    .network-scan-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: buttonShine 3s infinite;
+    }
+
+    @keyframes buttonShine {
+        0% { left: -100%; }
+        20% { left: 100%; }
+        100% { left: 100%; }
+    }
+
+    /* Animated Cables */
+    .cable-container {
+        position: relative;
+        z-index: 5;
+        height: 150px;
+        margin: -50px 0 20px;
+        pointer-events: none;
+    }
+
+    .cable-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .cable-path {
+        stroke-dasharray: 10 10;
+        filter: drop-shadow(0 0 5px #00ffff);
+        animation: flowCable 4s linear infinite;
+    }
+
+    .cable-1 {
+        animation: flowCable 4s linear infinite;
+    }
+
+    .cable-2 {
+        animation: flowCable 3.5s linear infinite reverse;
+    }
+
+    @keyframes flowCable {
+        0% { stroke-dashoffset: 0; }
+        100% { stroke-dashoffset: 20; }
+    }
+
+    .data-pulse {
+        filter: drop-shadow(0 0 10px #00ffff);
+    }
+
+    /* Status Cards Grid */
+    .status-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin: 2rem 0;
+        position: relative;
+        z-index: 10;
+    }
+
+    .status-card {
+        position: relative;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 2rem;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .status-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--card-color);
+        box-shadow: 0 0 30px var(--card-glow);
+    }
+
+    .card-blue { 
+        --card-color: #3aa0ff; 
+        --card-glow: rgba(58, 160, 255, 0.3);
+    }
+    .card-orange { 
+        --card-color: #ffaa00; 
+        --card-glow: rgba(255, 170, 0, 0.3);
+    }
+    .card-green { 
+        --card-color: #00ffd0; 
+        --card-glow: rgba(0, 255, 208, 0.3);
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .card-header i {
+        font-size: 2rem;
+        color: var(--card-color);
+        filter: drop-shadow(0 0 10px var(--card-color));
+    }
+
+    .card-header h3 {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .card-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+    }
+
+    .card-detail {
+        color: var(--card-color);
+        font-size: 0.9rem;
+    }
+
+    /* High Risk Card */
+    .high-risk-card {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.8);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 77, 109, 0.3);
+        border-radius: 24px;
+        padding: 2rem;
+        margin: 2rem 0;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .high-risk-card:hover {
+        border-color: #ff4d6d;
+        box-shadow: 0 0 30px rgba(255, 77, 109, 0.3);
+    }
+
+    .risk-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .risk-header i {
+        font-size: 2rem;
+        color: #ff4d6d;
+        filter: drop-shadow(0 0 10px #ff4d6d);
+    }
+
+    .risk-header h2 {
+        font-size: 1.5rem;
+        color: #ff4d6d;
+        font-family: 'JetBrains Mono', monospace;
+        margin: 0;
+    }
+
+    .risk-ports {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .risk-port-tag {
+        padding: 0.8rem 1.5rem;
+        background: rgba(255, 77, 109, 0.1);
+        border: 1px solid #ff4d6d;
+        border-radius: 40px;
+        color: #ff4d6d;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .risk-port-tag:hover {
+        background: rgba(255, 77, 109, 0.2);
+        box-shadow: 0 0 20px rgba(255, 77, 109, 0.4);
+        transform: translateY(-2px);
+    }
+
+    /* Table Container */
+    .table-container {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 255, 255, 0.2);
+        border-radius: 24px;
+        padding: 2rem;
+        margin-top: 2rem;
+        transition: all 0.3s ease;
+    }
+
+    .table-container:hover {
+        border-color: #00ffff;
+        box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+    }
+
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .table-header h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        color: #00ffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;
+        margin: 0;
+    }
+
+    .port-filters {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .port-filter {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.9rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .filter-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    .filter-dot.safe { background: #00ffd0; box-shadow: 0 0 10px #00ffd0; }
+    .filter-dot.warning { background: #ffaa00; box-shadow: 0 0 10px #ffaa00; }
+    .filter-dot.danger { background: #ff4d6d; box-shadow: 0 0 10px #ff4d6d; }
+
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 16px;
+    }
+
+    .port-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 600px;
+    }
+
+    .port-table th {
+        text-align: left;
+        padding: 1rem;
+        color: #00ffff;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(0, 255, 255, 0.2);
+    }
+
+    .port-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .port-row {
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .port-row:hover {
+        background: rgba(0, 255, 255, 0.05);
+    }
+
+    .port-row.safe {
+        border-left: 3px solid #00ffd0;
+    }
+
+    .port-row.warning {
+        border-left: 3px solid #ffaa00;
+    }
+
+    .port-row.danger {
+        border-left: 3px solid #ff4d6d;
+    }
+
+    .status-badge {
+        padding: 0.3rem 0.8rem;
+        border-radius: 30px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        display: inline-block;
+    }
+
+    .status-badge.safe {
+        background: rgba(0, 255, 208, 0.15);
+        border: 1px solid #00ffd0;
+        color: #00ffd0;
+    }
+
+    .status-badge.warning {
+        background: rgba(255, 170, 0, 0.15);
+        border: 1px solid #ffaa00;
+        color: #ffaa00;
+    }
+
+    .status-badge.danger {
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        color: #ff4d6d;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .status-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .search-glass {
+            flex-direction: column;
+            border-radius: 30px;
+            padding: 1rem;
+        }
+
+        .network-scan-btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .cable-container {
+            display: none;
+        }
+
+        .risk-ports {
+            justify-content: center;
+        }
+
+        .table-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .status-card {
+            padding: 1.5rem;
+        }
+
+        .risk-ports {
+            justify-content: center;
+        }
+
+        .risk-port-tag {
+            font-size: 0.85rem;
+            padding: 0.5rem 1rem;
+        }
+
+        .port-table {
+            font-size: 0.85rem;
+        }
+
+        .port-table th,
+        .port-table td {
+            padding: 0.8rem 0.5rem;
+        }
+    }
+</style>
+
+<div class="network-scan-container">
+    <!-- Network Background -->
+    <div class="network-bg" id="networkBg"></div>
+
+    <!-- Search Section - ADDED IDs -->
+    <div class="search-section">
+        <div class="search-glass">
+            <input type="text" 
+                   class="search-input" 
+                   id="networkTargetInput"
+                   placeholder="Enter target IP or domain (e.g., 192.168.1.1, scanme.nmap.org)">
+            <button class="network-scan-btn" id="networkScanBtn">
+                <i class="fas fa-radar"></i>
+                <span>SCAN</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Animated Cables -->
+    <div class="cable-container">
+        <svg class="cable-svg" width="100%" height="100%" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="cableGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00ffff" stop-opacity="0.8">
+                        <animate attributeName="stop-color" values="#00ffff;#4df0ff;#00ffff" dur="3s" repeatCount="indefinite"/>
+                    </stop>
+                    <stop offset="100%" stop-color="#00ffff" stop-opacity="0.8">
+                        <animate attributeName="stop-color" values="#00ffff;#4df0ff;#00ffff" dur="3s" repeatCount="indefinite"/>
+                    </stop>
+                </linearGradient>
+                <filter id="glow">
+                    <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                    <feMerge>
+                        <feMergeNode in="coloredBlur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                </filter>
+            </defs>
+            
+            <path class="cable-path cable-1" d="M 20% 0 Q 30% 30, 40% 50 T 60% 100" 
+                  stroke="url(#cableGradient)" stroke-width="2" fill="none" filter="url(#glow)"/>
+            <path class="cable-path cable-2" d="M 80% 0 Q 70% 30, 60% 50 T 40% 100" 
+                  stroke="url(#cableGradient)" stroke-width="2" fill="none" filter="url(#glow)"/>
+            <circle class="data-pulse" r="4" fill="#ffffff" filter="url(#glow)">
+                <animateMotion dur="4s" repeatCount="indefinite" 
+                    path="M 20% 0 Q 30% 30, 40% 50 T 60% 100"/>
+            </circle>
+            <circle class="data-pulse" r="4" fill="#ffffff" filter="url(#glow)">
+                <animateMotion dur="3.5s" repeatCount="indefinite" 
+                    path="M 80% 0 Q 70% 30, 60% 50 T 40% 100"/>
+            </circle>
+        </svg>
+    </div>
+
+    <!-- Status Cards - ADDED IDs for dynamic content -->
+    <div class="status-grid">
+        <!-- Card 1: Open Ports - Blue -->
+        <div class="status-card card-blue">
+            <div class="card-header">
+                <i class="fas fa-door-open"></i>
+                <h3>OPEN PORTS</h3>
+            </div>
+            <div class="card-value" id="openPorts">0</div>
+            <div class="card-detail" id="openPortsDetail">—</div>
+        </div>
+
+        <!-- Card 2: Risk Level - Orange/Yellow -->
+        <div class="status-card card-orange">
+            <div class="card-header">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h3>RISK LEVEL</h3>
+            </div>
+            <div class="card-value" id="networkRisk">—</div>
+            <div class="card-detail" id="riskDetail">—</div>
+        </div>
+
+        <!-- Card 3: Host Status - Green/Cyan -->
+        <div class="status-card card-green">
+            <div class="card-header">
+                <i class="fas fa-server"></i>
+                <h3>HOST STATUS</h3>
+            </div>
+            <div class="card-value" id="hostStatus">—</div>
+            <div class="card-detail" id="hostDetail">—</div>
+        </div>
+    </div>
+
+    <!-- High Risk Ports Card - ADDED ID for dynamic content -->
+    <div class="high-risk-card">
+        <div class="risk-header">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h2>HIGH RISK PORTS DETECTED</h2>
+        </div>
+        <div class="risk-ports" id="highRiskPorts">
+            <span class="risk-port-tag">—</span>
+        </div>
+    </div>
+
+    <!-- Port Information Table - ADDED ID for dynamic content -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3>
+                <i class="fas fa-list-ul"></i>
+                OPEN PORTS DETAILS
+            </h3>
+            <div class="port-filters">
+                <span class="port-filter"><span class="filter-dot safe"></span> Safe</span>
+                <span class="port-filter"><span class="filter-dot warning"></span> Warning</span>
+                <span class="port-filter"><span class="filter-dot danger"></span> Danger</span>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="port-table">
+                <thead>
+                    <tr>
+                        <th>PORT</th>
+                        <th>PROTOCOL</th>
+                        <th>SERVICE</th>
+                        <th>VERSION</th>
+                        <th>STATUS</th>
+                    </tr>
+                </thead>
+                <tbody id="portDetailsTable">
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #a0aec0;">No scan results yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/network_scan.js') }}"></script>
+{% endblock %}

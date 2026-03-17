@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block page_title %}SYSTEM ARCHITECTURE{% endblock %}
+
+{% block content %}
+<style>
+    /* System Architecture Specific Styles */
+    .arch-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+        width: 100%;
+        box-sizing: border-box;
+        position: relative;
+        z-index: 10;
+    }
+
+    /* ========================================
+       Top Section - 5 Cards with Snake Animation
+       ======================================== */
+    .top-cards {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+        position: relative;
+    }
+
+    .snake-card {
+        position: relative;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 18px;
+        padding: 20px 15px;
+        overflow: hidden;
+        z-index: 1;
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        transition: transform 0.3s ease;
+    }
+
+    .snake-card:hover {
+        transform: translateY(-3px);
+    }
+
+    /* Snake border animation container */
+    .snake-border {
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        border-radius: 20px;
+        background: linear-gradient(90deg, transparent, #3aa0ff, #8a2be2, transparent);
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        animation: snakeMove 8s linear infinite;
+    }
+
+    .snake-card:nth-child(1) .snake-border { animation-delay: 0s; }
+    .snake-card:nth-child(2) .snake-border { animation-delay: 1.6s; }
+    .snake-card:nth-child(3) .snake-border { animation-delay: 3.2s; }
+    .snake-card:nth-child(4) .snake-border { animation-delay: 4.8s; }
+    .snake-card:nth-child(5) .snake-border { animation-delay: 6.4s; }
+
+    @keyframes snakeMove {
+        0% { opacity: 0; transform: rotate(0deg); }
+        10% { opacity: 1; }
+        30% { opacity: 1; }
+        40% { opacity: 0; transform: rotate(360deg); }
+        100% { opacity: 0; transform: rotate(360deg); }
+    }
+
+    .card-icon {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+
+    .card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--text-secondary);
+        margin-bottom: 8px;
+    }
+
+    .card-status {
+        font-size: 1.2rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .status-active {
+        color: #00ffd0;
+    }
+
+    .status-running {
+        color: #3aa0ff;
+    }
+
+    .status-processing {
+        color: #ffaa00;
+    }
+
+    .status-connected {
+        color: #00ff9c;
+    }
+
+    .status-live {
+        color: #ff4d6d;
+    }
+
+    /* ========================================
+       Graph Card
+       ======================================== */
+    .graph-card {
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 25px;
+        margin-bottom: 30px;
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .graph-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .graph-header h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;
+        margin: 0;
+    }
+
+    .graph-header h3 i {
+        color: #8a2be2;
+    }
+
+    .graph-container {
+        width: 100%;
+        height: 200px;
+        position: relative;
+    }
+
+    #systemGraph {
+        width: 100%;
+        height: 100%;
+    }
+
+    /* ========================================
+       12 Cards Grid
+       ======================================== */
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .metric-card {
+        position: relative;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 18px;
+        padding: 18px 15px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: transform 0.3s ease;
+    }
+
+    .metric-card:hover {
+        transform: translateY(-3px);
+    }
+
+    /* Rotating border animation */
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        background: linear-gradient(90deg, var(--border-color), var(--border-color-light), var(--border-color), var(--border-color-light));
+        border-radius: 20px;
+        animation: borderRotate 4s linear infinite;
+        opacity: 0.5;
+        z-index: -1;
+    }
+
+    .metric-card::after {
+        content: '';
+        position: absolute;
+        inset: 2px;
+        background: rgba(11, 18, 33, 0.95);
+        border-radius: 16px;
+        z-index: -1;
+    }
+
+    @keyframes borderRotate {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* Card color themes */
+    .metric-card:nth-child(4n+1) { --border-color: #3aa0ff; --border-color-light: #64c5ff; }
+    .metric-card:nth-child(4n+2) { --border-color: #00ff9c; --border-color-light: #7cffb0; }
+    .metric-card:nth-child(4n+3) { --border-color: #ffaa00; --border-color-light: #ffc64d; }
+    .metric-card:nth-child(4n+4) { --border-color: #8a2be2; --border-color-light: #b87cff; }
+
+    .metric-label {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 8px;
+    }
+
+    .metric-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 5px;
+    }
+
+    .metric-unit {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+
+    .metric-trend {
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .trend-up { color: #00ffd0; }
+    .trend-down { color: #ff4d6d; }
+
+    /* ========================================
+       Table Card
+       ======================================== */
+    .table-card {
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 25px;
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .table-header h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;
+        margin: 0;
+    }
+
+    .table-header h3 i {
+        color: #00ffff;
+    }
+
+    .live-badge {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 12px;
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        border-radius: 30px;
+        color: #ff4d6d;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.8rem;
+    }
+
+    .live-dot {
+        width: 8px;
+        height: 8px;
+        background: #ff4d6d;
+        border-radius: 50%;
+        animation: pulse 1.5s infinite;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 16px;
+    }
+
+    .arch-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+    }
+
+    .arch-table th {
+        text-align: left;
+        padding: 15px 12px;
+        color: #3aa0ff;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(58, 160, 255, 0.2);
+    }
+
+    .arch-table td {
+        padding: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+    }
+
+    .arch-table tr {
+        transition: all 0.3s ease;
+        animation: rowGlow 3s ease-in-out infinite;
+    }
+
+    .arch-table tr:hover {
+        background: rgba(58, 160, 255, 0.1);
+    }
+
+    @keyframes rowGlow {
+        0%, 100% { background: rgba(255, 255, 255, 0.02); }
+        50% { background: rgba(58, 160, 255, 0.05); }
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 30px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .status-ok {
+        background: rgba(0, 255, 208, 0.15);
+        border: 1px solid #00ffd0;
+        color: #00ffd0;
+    }
+
+    .status-warning {
+        background: rgba(255, 170, 0, 0.15);
+        border: 1px solid #ffaa00;
+        color: #ffaa00;
+    }
+
+    .status-critical {
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        color: #ff4d6d;
+    }
+
+    .risk-low {
+        color: #00ffd0;
+    }
+
+    .risk-medium {
+        color: #ffaa00;
+    }
+
+    .risk-high {
+        color: #ff4d6d;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.2); }
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .top-cards {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        
+        .metrics-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (max-width: 900px) {
+        .top-cards {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .metrics-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 600px) {
+        .top-cards {
+            grid-template-columns: 1fr;
+        }
+        
+        .metrics-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .arch-container {
+            padding: 10px;
+        }
+    }
+</style>
+
+<div class="arch-container">
+    <!-- ======================================== -->
+    <!-- TOP SECTION - 5 Cards with Snake Animation -->
+    <!-- ======================================== -->
+    <div class="top-cards" id="topCardsContainer">
+        <!-- Cards will be populated dynamically -->
+    </div>
+
+    <!-- ======================================== -->
+    <!-- GRAPH CARD -->
+    <!-- ======================================== -->
+    <div class="graph-card">
+        <div class="graph-header">
+            <h3>
+                <i class="fas fa-chart-line"></i>
+                SYSTEM ACTIVITY
+            </h3>
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                <span>LIVE</span>
+            </div>
+        </div>
+        <div class="graph-container">
+            <canvas id="systemGraph"></canvas>
+        </div>
+    </div>
+
+    <!-- ======================================== -->
+    <!-- 12 CARDS GRID -->
+    <!-- ======================================== -->
+    <div class="metrics-grid" id="metricsGrid">
+        <!-- 12 cards will be populated dynamically -->
+    </div>
+
+    <!-- ======================================== -->
+    <!-- TABLE CARD -->
+    <!-- ======================================== -->
+    <div class="table-card">
+        <div class="table-header">
+            <h3>
+                <i class="fas fa-table"></i>
+                SYSTEM MODULES
+            </h3>
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                <span>UPDATING</span>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="arch-table">
+                <thead>
+                    <tr>
+                        <th>Module</th>
+                        <th>Status</th>
+                        <th>Latency</th>
+                        <th>Risk</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="systemTableBody">
+                    <!-- Table rows will be populated dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/architecture.js') }}"></script>
+{% endblock %}

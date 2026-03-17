@@ -1,0 +1,642 @@
+{% extends "base.html" %}
+
+{% block page_title %}PLATFORM MONITOR{% endblock %}
+
+{% block content %}
+<style>
+    /* Platform Monitor Specific Styles */
+    .platform-container {
+        position: relative;
+        min-height: calc(100vh - 200px);
+        padding: 2rem 0;
+    }
+
+    /* Animated Background */
+    .platform-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.1;
+    }
+
+    .wave-line {
+        position: absolute;
+        width: 200%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #3aa0ff, #00ffff, #3aa0ff, transparent);
+        animation: waveMove 15s linear infinite;
+    }
+
+    .wave-line:nth-child(1) { top: 20%; animation-duration: 20s; }
+    .wave-line:nth-child(2) { top: 40%; animation-duration: 25s; animation-delay: -5s; }
+    .wave-line:nth-child(3) { top: 60%; animation-duration: 18s; animation-delay: -10s; }
+    .wave-line:nth-child(4) { top: 80%; animation-duration: 22s; animation-delay: -15s; }
+
+    @keyframes waveMove {
+        0% { transform: translateX(-50%) rotate(0deg); }
+        100% { transform: translateX(0%) rotate(0deg); }
+    }
+
+    /* Header Section */
+    .platform-header {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2.5rem;
+        padding: 1.5rem 2rem;
+        background: rgba(11, 18, 33, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.3);
+        border-radius: 24px;
+        animation: headerPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes headerPulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(58, 160, 255, 0.2); }
+        50% { box-shadow: 0 0 40px rgba(0, 255, 255, 0.3); }
+    }
+
+    .header-title h1 {
+        font-size: 2.2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #ffffff, #3aa0ff, #00ffff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 0.3rem;
+    }
+
+    .header-title p {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        letter-spacing: 1px;
+    }
+
+    .platform-status {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.8rem 1.8rem;
+        background: rgba(0, 255, 255, 0.1);
+        border: 1px solid #00ffff;
+        border-radius: 40px;
+    }
+
+    .status-pulse {
+        width: 12px;
+        height: 12px;
+        background: #00ffff;
+        border-radius: 50%;
+        box-shadow: 0 0 15px #00ffff;
+        animation: statusPulse 1.5s ease-in-out infinite;
+    }
+
+    .status-text {
+        color: #00ffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        letter-spacing: 1px;
+    }
+
+    @keyframes statusPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.2); }
+    }
+
+    /* Add Target Panel */
+    .add-panel {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.3);
+        border-radius: 32px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+    }
+
+    .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 2rem;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;
+    }
+
+    .panel-title i {
+        font-size: 1.4rem;
+        color: #00ffff;
+        filter: drop-shadow(0 0 10px #00ffff);
+    }
+
+    .add-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        align-items: end;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .form-label {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        font-family: 'JetBrains Mono', monospace;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label i {
+        color: #3aa0ff;
+        font-size: 0.9rem;
+    }
+
+    .monitor-input {
+        padding: 0.8rem 1.2rem;
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(58, 160, 255, 0.3);
+        border-radius: 12px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+
+    .monitor-input:focus {
+        outline: none;
+        border-color: #00ffff;
+        box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+    }
+
+    .add-btn {
+        padding: 1rem 2rem;
+        background: linear-gradient(135deg, #3aa0ff, #00ffff);
+        border: none;
+        border-radius: 12px;
+        color: #050812;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.8rem;
+        height: 48px;
+        box-shadow: 0 0 20px rgba(58, 160, 255, 0.3);
+    }
+
+    .add-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 40px rgba(0, 255, 255, 0.5);
+    }
+
+    /* Watchlist Table */
+    .watchlist-section {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        border-radius: 32px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .section-header h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.3rem;
+    }
+
+    .section-header h2 i {
+        color: #00ffff;
+    }
+
+    .watchlist-count {
+        padding: 0.4rem 1.2rem;
+        background: rgba(0, 255, 255, 0.1);
+        border: 1px solid #00ffff;
+        border-radius: 40px;
+        color: #00ffff;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 16px;
+    }
+
+    .monitor-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1000px;
+    }
+
+    .monitor-table th {
+        text-align: left;
+        padding: 1rem;
+        color: #3aa0ff;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(58, 160, 255, 0.2);
+    }
+
+    .monitor-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+    }
+
+    .monitor-table tr {
+        transition: all 0.3s ease;
+        animation: rowFadeIn 0.5s ease forwards;
+    }
+
+    .monitor-table tr:hover {
+        background: rgba(58, 160, 255, 0.05);
+    }
+
+    @keyframes rowFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .risk-badge {
+        padding: 0.3rem 0.8rem;
+        border-radius: 30px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        display: inline-block;
+    }
+
+    .risk-low {
+        background: rgba(0, 255, 208, 0.15);
+        border: 1px solid #00ffd0;
+        color: #00ffd0;
+    }
+
+    .risk-medium {
+        background: rgba(255, 170, 0, 0.15);
+        border: 1px solid #ffaa00;
+        color: #ffaa00;
+    }
+
+    .risk-high {
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        color: #ff4d6d;
+    }
+
+    .remove-btn {
+        padding: 0.4rem 1rem;
+        background: rgba(255, 77, 109, 0.1);
+        border: 1px solid #ff4d6d;
+        border-radius: 30px;
+        color: #ff4d6d;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .remove-btn:hover {
+        background: #ff4d6d;
+        color: #050812;
+    }
+
+    /* Threat Feed */
+    .feed-section {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        border-radius: 32px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+    }
+
+    .feed-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .feed-header h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.3rem;
+    }
+
+    .live-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 1.2rem;
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        border-radius: 40px;
+        color: #ff4d6d;
+        animation: livePulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+    }
+
+    .feed-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .feed-table th {
+        text-align: left;
+        padding: 1rem;
+        color: #3aa0ff;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(58, 160, 255, 0.2);
+    }
+
+    .feed-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+    }
+
+    .feed-table tr {
+        animation: slideIn 0.5s ease forwards;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .timestamp {
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+    }
+
+    /* Risk Trend Graph */
+    .trend-section {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        border-radius: 32px;
+        padding: 2rem;
+    }
+
+    .trend-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 2rem;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;
+    }
+
+    .trend-container {
+        display: flex;
+        align-items: flex-end;
+        gap: 1rem;
+        height: 150px;
+        padding: 1rem 0;
+    }
+
+    .trend-bar {
+        flex: 1;
+        height: 0%;
+        background: linear-gradient(180deg, #3aa0ff, #00ffff);
+        border-radius: 8px 8px 0 0;
+        transition: height 0.5s ease;
+        position: relative;
+        min-width: 30px;
+    }
+
+    .trend-bar::after {
+        content: attr(data-value);
+        position: absolute;
+        top: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #00ffff;
+        font-size: 0.8rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .trend-label {
+        text-align: center;
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        margin-top: 0.5rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .add-form {
+            grid-template-columns: 1fr;
+        }
+
+        .platform-header {
+            flex-direction: column;
+            gap: 1rem;
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .header-title h1 {
+            font-size: 1.8rem;
+        }
+
+        .trend-container {
+            gap: 0.5rem;
+        }
+
+        .trend-bar {
+            min-width: 20px;
+        }
+    }
+</style>
+
+<div class="platform-container">
+    <!-- Animated Background -->
+    <div class="platform-bg">
+        <div class="wave-line"></div>
+        <div class="wave-line"></div>
+        <div class="wave-line"></div>
+        <div class="wave-line"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="platform-header">
+        <div class="header-title">
+            <h1>PLATFORM MONITOR</h1>
+            <p>Real-time Threat Monitoring & Watchlist Engine</p>
+        </div>
+        <div class="platform-status">
+            <span class="status-pulse"></span>
+            <span class="status-text">LIVE</span>
+        </div>
+    </div>
+
+    <!-- Add Target Panel -->
+    <div class="add-panel">
+        <div class="panel-title">
+            <i class="fas fa-plus-circle"></i>
+            <span>ADD TO WATCHLIST</span>
+        </div>
+        <div class="add-form">
+            <div class="form-group">
+                <label class="form-label"><i class="fas fa-link"></i> URL / Domain</label>
+                <input type="text" id="monitorUrl" class="monitor-input" placeholder="https://example.com" value="https://secure-paypal.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label"><i class="fas fa-tag"></i> Label</label>
+                <input type="text" id="monitorLabel" class="monitor-input" placeholder="PayPal Clone" value="PayPal Clone">
+            </div>
+            <div class="form-group">
+                <label class="form-label"><i class="fas fa-clock"></i> Interval (sec)</label>
+                <input type="number" id="monitorInterval" class="monitor-input" value="60" min="10" max="3600">
+            </div>
+            <div class="form-group">
+                <label class="form-label"><i class="fas fa-exclamation-triangle"></i> Threshold (0-100)</label>
+                <input type="number" id="monitorThreshold" class="monitor-input" value="50" min="0" max="100">
+            </div>
+            <div class="form-group">
+                <button class="add-btn" id="addMonitorBtn">
+                    <i class="fas fa-shield"></i>
+                    ADD TO WATCHLIST
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Watchlist Table -->
+    <div class="watchlist-section">
+        <div class="section-header">
+            <h2><i class="fas fa-eye"></i> WATCHLIST</h2>
+            <span class="watchlist-count" id="watchlistCount">0 items</span>
+        </div>
+        <div class="table-wrapper">
+            <table class="monitor-table">
+                <thead>
+                    <tr>
+                        <th>Label</th>
+                        <th>Domain</th>
+                        <th>Interval</th>
+                        <th>Threshold</th>
+                        <th>Last Scanned</th>
+                        <th>Risk Score</th>
+                        <th>Verdict</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="watchlistTable">
+                    <!-- Dynamic rows will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Unified Threat Feed -->
+    <div class="feed-section">
+        <div class="feed-header">
+            <h2><i class="fas fa-bell"></i> UNIFIED THREAT FEED</h2>
+            <div class="live-badge">
+                <i class="fas fa-circle"></i>
+                <span>LIVE</span>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="feed-table">
+                <thead>
+                    <tr>
+                        <th>Module</th>
+                        <th>Reference</th>
+                        <th>Risk Score</th>
+                        <th>Verdict</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody id="threatFeed">
+                    <!-- Dynamic feed items will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Risk Trend Graph -->
+    <div class="trend-section">
+        <div class="trend-header">
+            <i class="fas fa-chart-line"></i>
+            <span>RISK TREND (Last 24h)</span>
+        </div>
+        <div class="trend-container" id="trendContainer">
+            <!-- Dynamic bars will be inserted here -->
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/platform_monitor.js') }}"></script>
+{% endblock %}

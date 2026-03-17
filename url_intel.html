@@ -1,0 +1,670 @@
+{% extends "base.html" %}
+
+{% block page_title %}URL INTELLIGENCE{% endblock %}
+
+{% block content %}
+<style>
+    /* URL Intelligence Page Styles - COMPLETELY UNCHANGED */
+    .url-intel-container {
+        position: relative;
+        min-height: calc(100vh - 200px);
+        padding: 2rem 0;
+    }
+
+    /* Floating URLs Animation */
+    .floating-urls {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .floating-url {
+        position: absolute;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+        white-space: nowrap;
+        animation: floatUrl 20s linear infinite;
+        text-shadow: 0 0 10px currentColor;
+    }
+
+    .floating-url:nth-child(1) { color: #00ff9c; top: 10%; left: -10%; animation-duration: 18s; }
+    .floating-url:nth-child(2) { color: #8a2be2; top: 30%; left: -15%; animation-duration: 22s; }
+    .floating-url:nth-child(3) { color: #ff4d6d; top: 50%; left: -20%; animation-duration: 20s; }
+    .floating-url:nth-child(4) { color: #00ffff; top: 70%; left: -5%; animation-duration: 25s; }
+    .floating-url:nth-child(5) { color: #ffaa00; top: 20%; left: -25%; animation-duration: 19s; }
+    .floating-url:nth-child(6) { color: #ff6b9d; top: 60%; left: -30%; animation-duration: 23s; }
+
+    @keyframes floatUrl {
+        0% {
+            transform: translateX(0) rotate(0deg);
+            opacity: 0.1;
+        }
+        100% {
+            transform: translateX(calc(100vw + 100%)) rotate(10deg);
+            opacity: 0.1;
+        }
+    }
+
+    /* Search Section */
+    .search-section {
+        position: relative;
+        z-index: 10;
+        max-width: 900px;
+        margin: 0 auto 3rem;
+    }
+
+    .search-glass {
+        background: rgba(11, 18, 33, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 255, 156, 0.3);
+        border-radius: 60px;
+        padding: 0.5rem 0.5rem 0.5rem 2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5),
+                    0 0 0 1px rgba(0, 255, 156, 0.2);
+        animation: searchPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes searchPulse {
+        0%, 100% {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5),
+                        0 0 0 1px rgba(0, 255, 156, 0.2);
+        }
+        50% {
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6),
+                        0 0 0 2px rgba(138, 43, 226, 0.3);
+        }
+    }
+
+    .search-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        padding: 1.2rem 0;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+    }
+
+    .search-input:focus {
+        outline: none;
+    }
+
+    .search-input::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+    }
+
+    .search-btn {
+        position: relative;
+        padding: 1rem 2.5rem;
+        background: linear-gradient(135deg, #00ff9c, #8a2be2);
+        border: none;
+        border-radius: 50px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        box-shadow: 0 0 20px rgba(0, 255, 156, 0.3);
+    }
+
+    .search-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 30px rgba(0, 255, 156, 0.6),
+                    0 0 60px rgba(138, 43, 226, 0.4);
+    }
+
+    .search-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: buttonShine 3s infinite;
+    }
+
+    @keyframes buttonShine {
+        0% { left: -100%; }
+        20% { left: 100%; }
+        100% { left: 100%; }
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+        position: relative;
+        z-index: 10;
+    }
+
+    /* Animated Border Card */
+    .cyber-card {
+        position: relative;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 1.5rem;
+        overflow: hidden;
+        transition: transform 0.3s ease;
+    }
+
+    .cyber-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .cyber-card::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        background: linear-gradient(90deg, 
+            var(--border-color), 
+            var(--border-color-light), 
+            var(--border-color), 
+            var(--border-color-light));
+        border-radius: 22px;
+        animation: borderRotate 4s linear infinite;
+        opacity: 0.7;
+    }
+
+    .cyber-card::after {
+        content: '';
+        position: absolute;
+        inset: 2px;
+        background: rgba(11, 18, 33, 0.9);
+        border-radius: 18px;
+        z-index: 0;
+    }
+
+    .card-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    @keyframes borderRotate {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* Card Headers */
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 1.2rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .card-header i {
+        font-size: 1.2rem;
+        color: var(--border-color);
+    }
+
+    .card-header h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin: 0;
+    }
+
+    /* Info Rows */
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        color: #a0aec0;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .info-label i {
+        font-size: 0.8rem;
+        color: var(--border-color);
+        opacity: 0.7;
+    }
+
+    .info-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;
+        color: #ffffff;
+    }
+
+    /* Risk Meter */
+    .risk-meter {
+        text-align: center;
+        padding: 1rem 0;
+    }
+
+    .risk-circle {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 1rem;
+        position: relative;
+    }
+
+    .risk-circle svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .risk-circle-bg {
+        stroke: rgba(255, 255, 255, 0.1);
+        stroke-width: 8;
+        fill: none;
+    }
+
+    .risk-circle-fill {
+        stroke: var(--malicious);
+        stroke-width: 8;
+        fill: none;
+        stroke-linecap: round;
+        stroke-dasharray: 283;
+        stroke-dashoffset: calc(283 - (283 * 3) / 100);
+        filter: drop-shadow(0 0 5px var(--malicious));
+    }
+
+    .risk-value {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 1.8rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--malicious);
+    }
+
+    .risk-label {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    .risk-label span {
+        color: var(--malicious);
+        font-weight: 600;
+        margin-left: 0.5rem;
+    }
+
+    /* Flag Tags */
+    .flag-tag {
+        display: inline-block;
+        padding: 0.3rem 0.8rem;
+        background: rgba(255, 77, 109, 0.1);
+        border: 1px solid var(--malicious);
+        border-radius: 20px;
+        color: var(--malicious);
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin: 0.2rem;
+    }
+
+    .flag-tag.warning {
+        background: rgba(255, 170, 0, 0.1);
+        border-color: var(--suspicious);
+        color: var(--suspicious);
+    }
+
+    .flag-tag.safe {
+        background: rgba(0, 255, 208, 0.1);
+        border-color: var(--safe);
+        color: var(--safe);
+    }
+
+    /* Card Color Variables */
+    .card-domain {
+        --border-color: #3aa0ff;
+        --border-color-light: #64c5ff;
+    }
+    .card-ssl {
+        --border-color: #00ff9c;
+        --border-color-light: #7cffb0;
+    }
+    .card-hosting {
+        --border-color: #8a2be2;
+        --border-color-light: #b87cff;
+    }
+    .card-dns {
+        --border-color: #00ffff;
+        --border-color-light: #7cffff;
+    }
+    .card-risk {
+        --border-color: #ff4d6d;
+        --border-color-light: #ff8a9f;
+    }
+    .card-heuristic {
+        --border-color: #ffaa00;
+        --border-color-light: #ffc64d;
+    }
+    .card-ml {
+        --border-color: #ff6b9d;
+        --border-color-light: #ff9fbf;
+    }
+    .card-combined {
+        --border-color: #9b59b6;
+        --border-color-light: #c97bff;
+    }
+    .card-flags {
+        --border-color: #ff4d6d;
+        --border-color-light: #ff8a9f;
+    }
+    .card-summary {
+        --border-color: #00ffd0;
+        --border-color-light: #7cffd0;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .cards-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .cards-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .search-glass {
+            flex-direction: column;
+            border-radius: 30px;
+            padding: 1rem;
+        }
+
+        .search-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .cards-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="url-intel-container">
+    <!-- Floating URLs Animation -->
+    <div class="floating-urls">
+        <div class="floating-url">http://phishing-login.com</div>
+        <div class="floating-url">https://secure-paypal-check.net</div>
+        <div class="floating-url">http://bank-verification-alert.com</div>
+        <div class="floating-url">https://microsoft-security-check.net</div>
+        <div class="floating-url">http://amazon-account-verify.com</div>
+        <div class="floating-url">https://apple-id-security.com</div>
+    </div>
+
+    <!-- Search Section - ADDED IDs -->
+    <div class="search-section">
+        <div class="search-glass">
+            <input type="text" 
+                   class="search-input" 
+                   id="urlInput"
+                   placeholder="Enter URL or Domain (e.g., example.com, https://site.com)">
+            <button class="search-btn" id="urlScanBtn">
+                <i class="fas fa-search"></i>
+                <span>SCAN</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- First Row - 5 Cards - ADDED IDs for dynamic content -->
+    <div class="cards-grid">
+        <!-- Card 1: Domain Information -->
+        <div class="cyber-card card-domain">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-globe"></i>
+                    <h3>Domain Information</h3>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Domain</span>
+                    <span class="info-value" id="domainName">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Registrar</span>
+                    <span class="info-value" id="domainRegistrar">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Created</span>
+                    <span class="info-value" id="domainCreated">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Expiry</span>
+                    <span class="info-value" id="domainExpiry">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: SSL Certificate -->
+        <div class="cyber-card card-ssl">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-lock"></i>
+                    <h3>SSL Certificate</h3>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Valid</span>
+                    <span class="info-value" id="sslValid">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Issuer</span>
+                    <span class="info-value" id="sslIssuer">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Expiry</span>
+                    <span class="info-value" id="sslExpiry">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Days Left</span>
+                    <span class="info-value" id="sslDaysLeft">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3: Hosting -->
+        <div class="cyber-card card-hosting">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-server"></i>
+                    <h3>Hosting</h3>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">IP Address</span>
+                    <span class="info-value" id="hostingIp">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Nameservers</span>
+                    <span class="info-value" id="hostingNameservers">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Location</span>
+                    <span class="info-value" id="hostingLocation">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 4: DNS Records -->
+        <div class="cyber-card card-dns">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-database"></i>
+                    <h3>DNS Records</h3>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">A Record</span>
+                    <span class="info-value" id="dnsARecord">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">MX Records</span>
+                    <span class="info-value" id="dnsMXRecords">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">TXT Records</span>
+                    <span class="info-value" id="dnsTXTRecords">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 5: Risk Score -->
+        <div class="cyber-card card-risk">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>Risk Score</h3>
+                </div>
+                <div class="risk-meter">
+                    <div class="risk-circle">
+                        <svg viewBox="0 0 100 100">
+                            <circle class="risk-circle-bg" cx="50" cy="50" r="45"></circle>
+                            <circle class="risk-circle-fill" cx="50" cy="50" r="45" id="riskCircleFill"></circle>
+                        </svg>
+                        <div class="risk-value" id="riskScoreValue">0</div>
+                    </div>
+                    <div class="risk-label">
+                        <span id="riskLevel">UNKNOWN</span> <span>/100</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second Row - 5 Cards (Results) - ADDED IDs for dynamic content -->
+    <div class="cards-grid">
+        <!-- Card 6: Heuristic Score -->
+        <div class="cyber-card card-heuristic">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-chart-line"></i>
+                    <h3>Heuristic Score</h3>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Score</span>
+                    <span class="info-value" id="heuristicScore">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Confidence</span>
+                    <span class="info-value" id="heuristicConfidence">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Findings</span>
+                    <span class="info-value" id="heuristicFindings">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 7: ML Score -->
+        <div class="cyber-card card-ml">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-brain"></i>
+                    <h3>ML Score</h3>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Score</span>
+                    <span class="info-value" id="mlScore">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Model</span>
+                    <span class="info-value" id="mlModel">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Prediction</span>
+                    <span class="info-value" id="mlPrediction">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 8: Combined Risk -->
+        <div class="cyber-card card-combined">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-scale-balanced"></i>
+                    <h3>Combined Risk</h3>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Final Score</span>
+                    <span class="info-value" id="combinedScore">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Risk Level</span>
+                    <span class="info-value" id="combinedRiskLevel">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Confidence</span>
+                    <span class="info-value" id="combinedConfidence">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 9: Risk Flags -->
+        <div class="cyber-card card-flags">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-flag"></i>
+                    <h3>Risk Flags</h3>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;" id="riskFlagsContainer">
+                    <span class="flag-tag">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 10: Threat Summary -->
+        <div class="cyber-card card-summary">
+            <div class="card-content">
+                <div class="card-header">
+                    <i class="fas fa-file-alt"></i>
+                    <h3>Threat Summary</h3>
+                </div>
+                <div class="threat-summary" id="threatSummary">
+                    <p>No threats detected.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Script tag remains pointing to the JS file -->
+<script src="{{ url_for('static', filename='js/url_intel.js') }}"></script>
+{% endblock %}

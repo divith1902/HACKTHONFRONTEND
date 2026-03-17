@@ -1,0 +1,1218 @@
+{% extends "base.html" %}
+
+{% block page_title %}AI DETECTION{% endblock %}
+
+{% block content %}
+<style>
+    /* AI Detection Page Specific Styles - COMPLETELY UNCHANGED */
+    .ai-detection-container {
+        position: relative;
+        min-height: calc(100vh - 200px);
+        padding: 2rem 0;
+    }
+
+    /* Neural Network Background Animation */
+    .neural-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.15;
+    }
+
+    .neural-node {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        background: #3aa0ff;
+        border-radius: 50%;
+        box-shadow: 0 0 20px #3aa0ff;
+        animation: nodePulseAI 4s ease-in-out infinite;
+    }
+
+    .neural-connection {
+        position: absolute;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #8a2be2, #00ffff, transparent);
+        transform-origin: left;
+        animation: connectionFlow 5s linear infinite;
+    }
+
+    .floating-ai-term {
+        position: absolute;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;
+        white-space: nowrap;
+        animation: floatTerm 25s linear infinite;
+        text-shadow: 0 0 10px currentColor;
+    }
+
+    .floating-ai-term:nth-child(1) { color: #3aa0ff; top: 10%; left: -10%; animation-duration: 28s; }
+    .floating-ai-term:nth-child(2) { color: #8a2be2; top: 30%; left: -15%; animation-duration: 32s; animation-delay: 2s; }
+    .floating-ai-term:nth-child(3) { color: #00ffff; top: 50%; left: -20%; animation-duration: 26s; animation-delay: 4s; }
+    .floating-ai-term:nth-child(4) { color: #ff6b9d; top: 70%; left: -8%; animation-duration: 30s; animation-delay: 1s; }
+    .floating-ai-term:nth-child(5) { color: #00ff9c; top: 20%; left: -25%; animation-duration: 34s; animation-delay: 3s; }
+    .floating-ai-term:nth-child(6) { color: #3aa0ff; top: 60%; left: -30%; animation-duration: 29s; animation-delay: 5s; }
+    .floating-ai-term:nth-child(7) { color: #8a2be2; top: 40%; left: -35%; animation-duration: 31s; animation-delay: 2.5s; }
+    .floating-ai-term:nth-child(8) { color: #00ffff; top: 80%; left: -40%; animation-duration: 27s; animation-delay: 4.5s; }
+
+    @keyframes nodePulseAI {
+        0%, 100% { opacity: 0.3; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.5); }
+    }
+
+    @keyframes connectionFlow {
+        0% { opacity: 0; transform: scaleX(0); }
+        50% { opacity: 0.5; transform: scaleX(1); }
+        100% { opacity: 0; transform: scaleX(0); }
+    }
+
+    @keyframes floatTerm {
+        0% {
+            transform: translateX(0) rotate(0deg);
+            opacity: 0.2;
+        }
+        50% {
+            opacity: 0.4;
+        }
+        100% {
+            transform: translateX(calc(100vw + 100%)) rotate(5deg);
+            opacity: 0.2;
+        }
+    }
+
+    /* Input Card */
+    .input-card {
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        max-width: 900px;
+        margin: 0 auto 3rem;
+        background: rgba(11, 18, 33, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.3);
+        border-radius: 32px;
+        padding: 2rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4),
+                    0 0 0 1px rgba(58, 160, 255, 0.2);
+        animation: cardGlowAI 4s ease-in-out infinite;
+    }
+
+    @keyframes cardGlowAI {
+        0%, 100% {
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4),
+                        0 0 0 1px rgba(58, 160, 255, 0.2);
+        }
+        50% {
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5),
+                        0 0 0 2px rgba(138, 43, 226, 0.3);
+        }
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-header h2 {
+        font-size: 2rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, #ffffff, #3aa0ff, #8a2be2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: 'JetBrains Mono', monospace;
+        letter-spacing: 2px;
+        margin-bottom: 0.5rem;
+    }
+
+    .header-glow {
+        width: 150px;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, #3aa0ff, #8a2be2, transparent);
+        margin: 0 auto;
+        border-radius: 2px;
+    }
+
+    /* Cyber Tabs */
+    .ai-tabs {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        background: rgba(0, 0, 0, 0.2);
+        padding: 0.5rem;
+        border-radius: 50px;
+        border: 1px solid rgba(58, 160, 255, 0.2);
+    }
+
+    .ai-tab {
+        flex: 1;
+        max-width: 200px;
+        padding: 1rem 2rem;
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        border-radius: 40px;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ai-tab::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, rgba(58, 160, 255, 0.2), rgba(138, 43, 226, 0.2));
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        z-index: -1;
+    }
+
+    .ai-tab:hover {
+        color: #ffffff;
+        transform: translateY(-2px);
+    }
+
+    .ai-tab:hover::before {
+        opacity: 1;
+    }
+
+    .ai-tab.active {
+        background: linear-gradient(135deg, rgba(58, 160, 255, 0.2), rgba(138, 43, 226, 0.2));
+        color: #ffffff;
+        border: 1px solid #8a2be2;
+        box-shadow: 0 0 20px rgba(138, 43, 226, 0.3);
+    }
+
+    /* Tab Content */
+    .ai-tab-content {
+        min-height: 250px;
+        margin-bottom: 2rem;
+    }
+
+    .ai-tab-pane {
+        display: none;
+        animation: fadeInAI 0.5s ease;
+    }
+
+    .ai-tab-pane.active {
+        display: block;
+    }
+
+    @keyframes fadeInAI {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* AI Textarea */
+    .ai-textarea {
+        width: 100%;
+        min-height: 200px;
+        padding: 1.5rem;
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(138, 43, 226, 0.3);
+        border-radius: 20px;
+        color: #ffffff;
+        font-family: 'Inter', sans-serif;
+        font-size: 1rem;
+        line-height: 1.6;
+        resize: vertical;
+        transition: all 0.3s ease;
+    }
+
+    .ai-textarea:focus {
+        outline: none;
+        border-color: #8a2be2;
+        box-shadow: 0 0 30px rgba(138, 43, 226, 0.3);
+        background: rgba(0, 0, 0, 0.5);
+    }
+
+    .ai-textarea::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+        font-style: italic;
+    }
+
+    .char-counter {
+        text-align: right;
+        margin-top: 0.5rem;
+        color: var(--text-secondary);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+    }
+
+    /* URL Mode */
+    .url-input-group {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .ai-url-input {
+        flex: 1;
+        padding: 1.2rem 1.5rem;
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(58, 160, 255, 0.3);
+        border-radius: 50px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .ai-url-input:focus {
+        outline: none;
+        border-color: #3aa0ff;
+        box-shadow: 0 0 30px rgba(58, 160, 255, 0.3);
+    }
+
+    .fetch-btn {
+        padding: 1rem 2.5rem;
+        background: linear-gradient(135deg, #3aa0ff, #8a2be2);
+        border: none;
+        border-radius: 50px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        animation: fetchPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes fetchPulse {
+        0%, 100% {
+            box-shadow: 0 0 20px rgba(58, 160, 255, 0.3);
+        }
+        50% {
+            box-shadow: 0 0 40px rgba(138, 43, 226, 0.5);
+        }
+    }
+
+    .fetch-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 40px rgba(58, 160, 255, 0.6);
+    }
+
+    .url-helper {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+        padding-left: 1rem;
+    }
+
+    /* File Upload Mode */
+    .ai-upload-zone {
+        border: 2px dashed rgba(58, 160, 255, 0.3);
+        border-radius: 24px;
+        padding: 3rem 2rem;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.02);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ai-upload-zone:hover {
+        border-color: #8a2be2;
+        background: rgba(138, 43, 226, 0.05);
+        box-shadow: 0 0 40px rgba(138, 43, 226, 0.2);
+    }
+
+    .ai-upload-zone.drag-over {
+        border-color: #3aa0ff;
+        background: rgba(58, 160, 255, 0.05);
+        transform: scale(1.02);
+    }
+
+    .ai-upload-icon {
+        font-size: 4rem;
+        color: #3aa0ff;
+        margin-bottom: 1rem;
+        filter: drop-shadow(0 0 20px #3aa0ff);
+        animation: uploadPulseAI 2s ease-in-out infinite;
+    }
+
+    @keyframes uploadPulseAI {
+        0%, 100% {
+            transform: scale(1);
+            opacity: 0.8;
+        }
+        50% {
+            transform: scale(1.1);
+            opacity: 1;
+        }
+    }
+
+    .ai-upload-zone h3 {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+        color: #ffffff;
+    }
+
+    .ai-file-types {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin: 1rem 0;
+        flex-wrap: wrap;
+    }
+
+    .ai-file-badge {
+        padding: 0.3rem 1rem;
+        background: rgba(58, 160, 255, 0.1);
+        border: 1px solid #3aa0ff;
+        border-radius: 30px;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+    }
+
+    .ai-upload-hint {
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.4);
+        margin-top: 1rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ai-file-preview {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 12px;
+        font-family: 'JetBrains Mono', monospace;
+        color: #3aa0ff;
+        border: 1px solid rgba(58, 160, 255, 0.3);
+    }
+
+    .file-input-hidden {
+        display: none;
+    }
+
+    .browse-btn {
+        background: rgba(58, 160, 255, 0.1);
+        border: 1px solid #3aa0ff;
+        color: #3aa0ff;
+        padding: 0.8rem 2rem;
+        border-radius: 30px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .browse-btn:hover {
+        background: #3aa0ff;
+        color: #050812;
+        box-shadow: 0 0 30px rgba(58, 160, 255, 0.5);
+    }
+
+    /* Analyse Button */
+    .analyse-btn-container {
+        text-align: center;
+        margin-top: 2rem;
+    }
+
+    .analyse-btn {
+        position: relative;
+        padding: 1.3rem 4rem;
+        background: linear-gradient(135deg, #3aa0ff, #8a2be2);
+        border: none;
+        border-radius: 60px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.3rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 0 30px rgba(58, 160, 255, 0.5);
+        min-width: 300px;
+        animation: analysePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes analysePulse {
+        0%, 100% {
+            box-shadow: 0 0 30px rgba(58, 160, 255, 0.5);
+        }
+        50% {
+            box-shadow: 0 0 60px rgba(138, 43, 226, 0.7);
+        }
+    }
+
+    .analyse-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0 50px rgba(58, 160, 255, 0.8);
+    }
+
+    .analyse-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: buttonShineAI 3s infinite;
+    }
+
+    @keyframes buttonShineAI {
+        0% { left: -100%; }
+        20% { left: 100%; }
+        100% { left: 100%; }
+    }
+
+    .analyse-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        animation: none;
+    }
+
+    /* Results Cards */
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin: 3rem 0;
+        position: relative;
+        z-index: 10;
+    }
+
+    .result-card {
+        position: relative;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 24px;
+        padding: 2rem 1.5rem;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--card-color);
+        box-shadow: 0 0 30px var(--card-glow);
+    }
+
+    .card-ai-blue { 
+        --card-color: #3aa0ff; 
+        --card-glow: rgba(58, 160, 255, 0.3);
+    }
+    .card-ai-purple { 
+        --card-color: #8a2be2; 
+        --card-glow: rgba(138, 43, 226, 0.3);
+    }
+    .card-ai-cyan { 
+        --card-color: #00ffff; 
+        --card-glow: rgba(0, 255, 255, 0.3);
+    }
+
+    .result-card .card-title {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-card .card-title i {
+        font-size: 1.5rem;
+        color: var(--card-color);
+        filter: drop-shadow(0 0 10px var(--card-color));
+    }
+
+    .result-card .card-title h3 {
+        font-size: 1.2rem;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        margin: 0;
+    }
+
+    /* Gauge Meter */
+    .gauge-container {
+        text-align: center;
+        padding: 1rem 0;
+    }
+
+    .gauge-value {
+        font-size: 3.5rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 1rem;
+    }
+
+    .gauge-bar {
+        width: 100%;
+        height: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 1.5rem 0;
+    }
+
+    .gauge-fill {
+        height: 100%;
+        width: 78%;
+        background: linear-gradient(90deg, #00ffd0, #ffaa00, #ff4d6d);
+        border-radius: 10px;
+        animation: gaugeGlow 2s ease-in-out infinite;
+    }
+
+    @keyframes gaugeGlow {
+        0%, 100% { opacity: 0.9; }
+        50% { opacity: 1; }
+    }
+
+    .gauge-labels {
+        display: flex;
+        justify-content: space-between;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Verdict Badge */
+    .verdict-container {
+        text-align: center;
+        padding: 1.5rem 0;
+    }
+
+    .verdict-badge-large {
+        display: inline-block;
+        padding: 1rem 2.5rem;
+        border-radius: 60px;
+        font-size: 2rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 1rem;
+        animation: verdictPulse 2s ease-in-out infinite;
+    }
+
+    .verdict-human {
+        background: rgba(0, 255, 208, 0.15);
+        border: 2px solid #00ffd0;
+        color: #00ffd0;
+        box-shadow: 0 0 30px rgba(0, 255, 208, 0.3);
+    }
+
+    .verdict-suspicious {
+        background: rgba(255, 170, 0, 0.15);
+        border: 2px solid #ffaa00;
+        color: #ffaa00;
+        box-shadow: 0 0 30px rgba(255, 170, 0, 0.3);
+    }
+
+    .verdict-ai {
+        background: rgba(255, 77, 109, 0.15);
+        border: 2px solid #ff4d6d;
+        color: #ff4d6d;
+        box-shadow: 0 0 30px rgba(255, 77, 109, 0.3);
+    }
+
+    @keyframes verdictPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+
+    .verdict-confidence {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Sentence Heatmap */
+    .sentences-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .sentence-item {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.8rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        border-left: 3px solid transparent;
+    }
+
+    .sentence-item.highlight {
+        border-left-color: #ffaa00;
+        background: rgba(255, 170, 0, 0.05);
+    }
+
+    .sentence-item.warning {
+        border-left-color: #ff4d6d;
+        background: rgba(255, 77, 109, 0.05);
+    }
+
+    .sentence-icon {
+        color: #ffaa00;
+        filter: drop-shadow(0 0 5px #ffaa00);
+    }
+
+    .sentence-icon.warning {
+        color: #ff4d6d;
+        filter: drop-shadow(0 0 5px #ff4d6d);
+    }
+
+    .sentence-text {
+        flex: 1;
+        color: #ffffff;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.9rem;
+    }
+
+    .sentence-score {
+        padding: 0.2rem 0.6rem;
+        background: rgba(255, 170, 0, 0.1);
+        border: 1px solid #ffaa00;
+        border-radius: 20px;
+        color: #ffaa00;
+        font-size: 0.8rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .sentence-score.high {
+        background: rgba(255, 77, 109, 0.1);
+        border-color: #ff4d6d;
+        color: #ff4d6d;
+    }
+
+    /* Stats Row */
+    .stats-row {
+        display: flex;
+        justify-content: space-around;
+        margin: 2rem 0 1rem;
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 16px;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-label {
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .stat-value {
+        color: #3aa0ff;
+        font-size: 1.3rem;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Live Detections Table */
+    .table-card {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        border-radius: 24px;
+        padding: 2rem;
+        margin-top: 2rem;
+        transition: all 0.3s ease;
+    }
+
+    .table-card:hover {
+        border-color: #3aa0ff;
+        box-shadow: 0 0 30px rgba(58, 160, 255, 0.2);
+    }
+
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .table-header h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        color: #3aa0ff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.3rem;
+        margin: 0;
+    }
+
+    .live-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        border-radius: 30px;
+        color: #ff4d6d;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+        animation: livePulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+    }
+
+    .live-dot {
+        width: 10px;
+        height: 10px;
+        background: #ff4d6d;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #ff4d6d;
+        animation: dotPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.3); }
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 16px;
+    }
+
+    .ai-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1000px;
+    }
+
+    .ai-table th {
+        text-align: left;
+        padding: 1rem;
+        color: #3aa0ff;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(58, 160, 255, 0.2);
+    }
+
+    .ai-table td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .ai-table tr {
+        transition: all 0.3s ease;
+        animation: rowFadeIn 0.5s ease forwards;
+    }
+
+    .ai-table tr:hover {
+        background: rgba(58, 160, 255, 0.05);
+    }
+
+    @keyframes rowFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .table-verdict {
+        padding: 0.3rem 0.8rem;
+        border-radius: 30px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        display: inline-block;
+    }
+
+    .table-verdict.human {
+        background: rgba(0, 255, 208, 0.15);
+        border: 1px solid #00ffd0;
+        color: #00ffd0;
+    }
+
+    .table-verdict.suspicious {
+        background: rgba(255, 170, 0, 0.15);
+        border: 1px solid #ffaa00;
+        color: #ffaa00;
+    }
+
+    .table-verdict.ai {
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        color: #ff4d6d;
+    }
+
+    .table-preview {
+        max-width: 250px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--text-secondary);
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .results-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (max-width: 992px) {
+        .results-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .url-input-group {
+            flex-direction: column;
+        }
+
+        .fetch-btn {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .input-card {
+            padding: 1.5rem;
+        }
+
+        .ai-tabs {
+            flex-direction: column;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .ai-tab {
+            max-width: 100%;
+        }
+
+        .page-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .results-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .analyse-btn {
+            width: 100%;
+            min-width: auto;
+            font-size: 1.1rem;
+            padding: 1rem;
+        }
+
+        .verdict-badge-large {
+            font-size: 1.5rem;
+            padding: 0.8rem 1.5rem;
+        }
+
+        .floating-ai-term {
+            font-size: 0.9rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .page-header h2 {
+            font-size: 1.3rem;
+        }
+
+        .ai-upload-zone h3 {
+            font-size: 1.2rem;
+        }
+
+        .ai-file-badge {
+            font-size: 0.8rem;
+        }
+
+        .gauge-value {
+            font-size: 2.5rem;
+        }
+
+        .ai-table {
+            font-size: 0.85rem;
+        }
+
+        .ai-table th,
+        .ai-table td {
+            padding: 0.8rem 0.5rem;
+        }
+    }
+</style>
+
+<div class="ai-detection-container">
+    <!-- Neural Network Background -->
+    <div class="neural-bg" id="neuralBg"></div>
+
+    <!-- Floating AI Terms -->
+    <div class="neural-bg">
+        <div class="floating-ai-term">predict()</div>
+        <div class="floating-ai-term">transformer_model()</div>
+        <div class="floating-ai-term">roberta()</div>
+        <div class="floating-ai-term">embedding_vector</div>
+        <div class="floating-ai-term">attention_layer</div>
+        <div class="floating-ai-term">fine_tune()</div>
+        <div class="floating-ai-term">tokenizer</div>
+        <div class="floating-ai-term">softmax</div>
+    </div>
+
+    <!-- Main Input Card -->
+    <div class="input-card">
+        <div class="page-header">
+            <h2>AI-GENERATED CONTENT DETECTION</h2>
+            <div class="header-glow"></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="ai-tabs">
+            <button class="ai-tab active" data-tab="paste">Paste Text</button>
+            <button class="ai-tab" data-tab="url">From URL</button>
+            <button class="ai-tab" data-tab="file">Upload File</button>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="ai-tab-content">
+            <!-- Paste Text Mode - ADDED ID -->
+            <div class="ai-tab-pane active" id="tab-paste">
+                <textarea class="ai-textarea" id="aiTextInput" placeholder="Paste email body, article, or message to detect AI-generated phishing content." maxlength="8000"></textarea>
+                <div class="char-counter">
+                    <span id="charCount">0</span> / 8000 characters
+                </div>
+            </div>
+
+            <!-- URL Mode - ADDED ID -->
+            <div class="ai-tab-pane" id="tab-url">
+                <div class="url-input-group">
+                    <input type="url" class="ai-url-input" id="aiUrlInput" placeholder="https://example.com">
+                    <button class="fetch-btn" id="fetchBtn">
+                        <i class="fas fa-cloud-download-alt"></i>
+                        FETCH & ANALYSE
+                    </button>
+                </div>
+                <div class="url-helper">
+                    <i class="fas fa-info-circle"></i> PhishGuard will fetch the webpage and extract readable text automatically.
+                </div>
+            </div>
+
+            <!-- File Upload Mode - ADDED ID -->
+            <div class="ai-tab-pane" id="tab-file">
+                <div class="ai-upload-zone" id="aiDropZone">
+                    <div class="ai-upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h3>Drag & Drop File</h3>
+                    <p>or click to browse</p>
+                    
+                    <div class="ai-file-types">
+                        <span class="ai-file-badge">.txt</span>
+                        <span class="ai-file-badge">.html</span>
+                        <span class="ai-file-badge">.eml</span>
+                        <span class="ai-file-badge">.pdf</span>
+                        <span class="ai-file-badge">.docx</span>
+                    </div>
+
+                    <input type="file" id="aiFileInput" class="file-input-hidden" accept=".txt,.html,.eml,.pdf,.docx">
+                    <button type="button" class="browse-btn" id="aiBrowseBtn">
+                        <i class="fas fa-folder-open"></i> Choose File
+                    </button>
+
+                    <div class="ai-upload-hint">
+                        <i class="fas fa-info-circle"></i> Maximum file size: 10 MB
+                    </div>
+
+                    <div class="ai-file-preview" id="aiFilePreview" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analyse Button - ADDED ID -->
+        <div class="analyse-btn-container">
+            <button class="analyse-btn" id="aiScanBtn">
+                <i class="fas fa-microchip" style="margin-right: 10px;"></i>
+                ANALYSE AI CONTENT
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Row - ADDED IDs -->
+    <div class="stats-row">
+        <div class="stat-item">
+            <div class="stat-label">Characters</div>
+            <div class="stat-value" id="statChars">0</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">Sentences</div>
+            <div class="stat-value" id="statSentences">0</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">Type</div>
+            <div class="stat-value" id="statType">—</div>
+        </div>
+    </div>
+
+    <!-- Results Cards -->
+    <div class="results-grid">
+        <!-- Card 1: AI Probability -->
+        <div class="result-card card-ai-blue">
+            <div class="card-title">
+                <i class="fas fa-chart-pie"></i>
+                <h3>AI PROBABILITY</h3>
+            </div>
+            <div class="gauge-container">
+                <div class="gauge-value" id="aiMeterValue">0%</div>
+                <div class="gauge-bar">
+                    <div class="gauge-fill" id="aiMeterFill" style="width: 0%;"></div>
+                </div>
+                <div class="gauge-labels">
+                    <span>Human</span>
+                    <span>Mixed</span>
+                    <span>AI</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Verdict -->
+        <div class="result-card card-ai-purple">
+            <div class="card-title">
+                <i class="fas fa-gavel"></i>
+                <h3>VERDICT</h3>
+            </div>
+            <div class="verdict-container">
+                <div class="verdict-badge-large verdict-human" id="aiVerdictBadge">
+                    HUMAN
+                </div>
+                <div class="verdict-confidence" id="aiVerdictProb">
+                    Confidence: 0%
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3: AI Explanation -->
+        <div class="result-card card-ai-cyan">
+            <div class="card-title">
+                <i class="fas fa-file-alt"></i>
+                <h3>AI EXPLANATION</h3>
+            </div>
+            <div class="verdict-container">
+                <div class="ai-explanation" id="aiExplanation">
+                    No analysis yet.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sentence Heatmap Card -->
+    <div class="result-card card-ai-cyan" style="margin-top: 1rem;">
+        <div class="card-title">
+            <i class="fas fa-fire"></i>
+            <h3>SENTENCE HEATMAP</h3>
+        </div>
+        <div class="sentences-list" id="aiHeatmap">
+            <div class="sentence-item">
+                <span class="sentence-text">No sentences analyzed yet.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Detections Table (Static - kept as is) -->
+    <div class="table-card">
+        <div class="table-header">
+            <h3>
+                <i class="fas fa-sync-alt fa-spin" style="color: #3aa0ff;"></i>
+                Recent Detections
+            </h3>
+            <div class="live-badge">
+                <span class="live-dot"></span>
+                LIVE
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="ai-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Type</th>
+                        <th>Source</th>
+                        <th>Preview Sentence</th>
+                        <th>AI Probability</th>
+                        <th>Verdict</th>
+                        <th>Scanned Time</th>
+                    </tr>
+                </thead>
+                <tbody id="detectionsTable">
+                    <tr>
+                        <td>#AI-7842</td>
+                        <td>Email</td>
+                        <td>security@paypal.com</td>
+                        <td class="table-preview">Urgent: Your account has been limited...</td>
+                        <td style="color: #ffaa00;">87%</td>
+                        <td><span class="table-verdict suspicious">SUSPICIOUS</span></td>
+                        <td>2 min ago</td>
+                    </tr>
+                    <tr>
+                        <td>#AI-7841</td>
+                        <td>URL</td>
+                        <td>secure-login.com</td>
+                        <td class="table-preview">Please verify your identity to continue...</td>
+                        <td style="color: #ff4d6d;">94%</td>
+                        <td><span class="table-verdict ai">AI GENERATED</span></td>
+                        <td>5 min ago</td>
+                    </tr>
+                    <tr>
+                        <td>#AI-7840</td>
+                        <td>Document</td>
+                        <td>invoice.pdf</td>
+                        <td class="table-preview">Your invoice is attached for payment...</td>
+                        <td style="color: #00ffd0;">23%</td>
+                        <td><span class="table-verdict human">HUMAN</span></td>
+                        <td>12 min ago</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ai_detection.js') }}"></script>
+{% endblock %}

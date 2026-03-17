@@ -1,0 +1,764 @@
+{% extends "base.html" %}
+
+{% block page_title %}RISK SCORE AGGREGATOR{% endblock %}
+
+{% block content %}
+<style>
+    /* Risk Score Aggregator Specific Styles */
+    .risk-container {
+        position: relative;
+        min-height: calc(100vh - 200px);
+        max-width: 1200px;  /* REDUCED from 1400px */
+        margin: 0 auto;
+        padding: 20px;      /* REDUCED from 2rem */
+        width: 100%;
+        box-sizing: border-box;
+        overflow-x: hidden;
+    }
+
+    /* Animated Background */
+    .risk-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.15;
+    }
+
+    .gradient-wave {
+        position: absolute;
+        width: 200%;
+        height: 200px;
+        background: linear-gradient(90deg, transparent, #00ff9c, #bf40bf, transparent);
+        filter: blur(60px);
+        animation: waveFlow 15s linear infinite;
+    }
+
+    .gradient-wave:nth-child(1) { top: 10%; left: -50%; animation-duration: 20s; }
+    .gradient-wave:nth-child(2) { top: 40%; left: -30%; animation-duration: 25s; animation-delay: -5s; }
+    .gradient-wave:nth-child(3) { top: 70%; left: -70%; animation-duration: 18s; animation-delay: -10s; }
+
+    @keyframes waveFlow {
+        0% { transform: translateX(0) rotate(0deg); opacity: 0.3; }
+        50% { transform: translateX(20%) rotate(2deg); opacity: 0.6; }
+        100% { transform: translateX(40%) rotate(0deg); opacity: 0.3; }
+    }
+
+    .moving-grid {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background-image: 
+            linear-gradient(rgba(191, 64, 191, 0.1) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 255, 156, 0.1) 1px, transparent 1px);
+        background-size: 40px 40px;
+        animation: gridMove 30s linear infinite;
+    }
+
+    @keyframes gridMove {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(40px, 40px); }
+    }
+
+    /* Header Section */
+    .risk-header {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;  /* REDUCED from 2.5rem */
+        padding: 16px 20px;   /* REDUCED from 1.5rem 2rem */
+        background: rgba(11, 18, 33, 0.6);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 255, 156, 0.3);
+        border-radius: 20px;  /* REDUCED from 24px */
+        animation: headerGlow 4s ease-in-out infinite;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    @keyframes headerGlow {
+        0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 156, 0.2); }
+        50% { box-shadow: 0 0 40px rgba(191, 64, 191, 0.3); }
+    }
+
+    .header-title h1 {
+        font-size: 2rem;      /* REDUCED from 2.2rem */
+        font-weight: 700;
+        background: linear-gradient(135deg, #ffffff, #00ff9c, #bf40bf);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 0.3rem;
+    }
+
+    .header-title p {
+        color: var(--text-secondary);
+        font-size: 0.9rem;    /* REDUCED from 0.95rem */
+        letter-spacing: 1px;
+    }
+
+    .risk-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;           /* REDUCED from 1rem */
+        padding: 0.6rem 1.5rem; /* REDUCED from 0.8rem 1.8rem */
+        background: rgba(0, 255, 156, 0.1);
+        border: 1px solid #00ff9c;
+        border-radius: 40px;
+        white-space: nowrap;
+    }
+
+    .badge-pulse {
+        width: 10px;           /* REDUCED from 12px */
+        height: 10px;          /* REDUCED from 12px */
+        background: #00ff9c;
+        border-radius: 50%;
+        box-shadow: 0 0 15px #00ff9c;
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .badge-text {
+        color: #00ff9c;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        letter-spacing: 1px;
+        font-size: 0.9rem;     /* ADDED */
+    }
+
+    /* ========================================
+       INPUT GRID LAYOUT - 3 COLUMNS × 2 ROWS
+       ======================================== */
+    
+    /* Grid for input fields - 3 columns */
+    .risk-input-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    /* Limit input width */
+    .risk-input-grid .input-group {
+        width: 100%;
+        max-width: 320px;
+    }
+    
+    /* Button alignment */
+    .risk-actions {
+        margin-top: 20px;
+        display: flex;
+        justify-content: flex-start;
+    }
+    
+    /* Responsive - 2 columns on tablet */
+    @media (max-width: 900px) {
+        .risk-input-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    
+    /* Responsive - 1 column on mobile */
+    @media (max-width: 500px) {
+        .risk-input-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .risk-input-grid .input-group {
+            max-width: 100%;
+        }
+    }
+
+    /* Input Card */
+    .input-card {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 255, 156, 0.3);
+        border-radius: 24px;        /* REDUCED from 28px */
+        padding: 20px;               /* REDUCED from 2rem */
+        margin-bottom: 20px;         /* REDUCED from 2.5rem */
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .input-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 16px;         /* REDUCED from 2rem */
+        color: #00ff9c;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.1rem;           /* REDUCED from 1.2rem */
+    }
+
+    .input-header i {
+        color: #bf40bf;
+        filter: drop-shadow(0 0 10px #bf40bf);
+        font-size: 1.2rem;           /* ADDED */
+    }
+
+    .input-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .input-label {
+        color: var(--text-secondary);
+        font-size: 0.85rem;          /* REDUCED from 0.9rem */
+        font-family: 'JetBrains Mono', monospace;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .input-label i {
+        color: #00ff9c;
+        font-size: 0.85rem;          /* REDUCED from 0.9rem */
+    }
+
+    .risk-input {
+        padding: 0.7rem 0.9rem;      /* REDUCED from 0.8rem 1rem */
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(0, 255, 156, 0.3);
+        border-radius: 10px;          /* REDUCED from 12px */
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;           /* REDUCED from 0.9rem */
+        transition: all 0.3s ease;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .risk-input:focus {
+        outline: none;
+        border-color: #bf40bf;
+        box-shadow: 0 0 20px rgba(191, 64, 191, 0.3);
+    }
+
+    .risk-input::placeholder {
+        color: rgba(255, 255, 255, 0.2);
+        font-size: 0.8rem;            /* ADDED */
+    }
+
+    .calc-btn {
+        padding: 0.8rem 2rem;         /* REDUCED from 1rem 2.5rem */
+        background: linear-gradient(135deg, #00ff9c, #bf40bf);
+        border: none;
+        border-radius: 40px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        font-size: 1rem;              /* REDUCED from 1.1rem */
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;                  /* REDUCED from 1rem */
+        box-shadow: 0 0 20px rgba(0, 255, 156, 0.3);
+    }
+
+    .calc-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 40px rgba(191, 64, 191, 0.5);
+    }
+
+    .calc-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    /* Result Card */
+    .result-card {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 2px solid transparent;
+        border-radius: 28px;          /* REDUCED from 32px */
+        padding: 20px;                /* REDUCED from 2.5rem */
+        margin-bottom: 20px;          /* REDUCED from 2.5rem */
+        animation: borderPulse 3s ease-in-out infinite;
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    @keyframes borderPulse {
+        0%, 100% { border-color: #00ff9c; box-shadow: 0 0 30px rgba(0, 255, 156, 0.3); }
+        50% { border-color: #bf40bf; box-shadow: 0 0 50px rgba(191, 64, 191, 0.5); }
+    }
+
+    .result-header {
+        margin-bottom: 16px;           /* REDUCED from 2rem */
+        color: #00ff9c;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;             /* REDUCED from 1.3rem */
+    }
+
+    .score-display {
+        margin-bottom: 16px;           /* REDUCED from 2rem */
+    }
+
+    .final-score {
+        font-size: 5rem;               /* REDUCED from 6rem */
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        line-height: 1;
+        margin-bottom: 0.8rem;         /* REDUCED from 1rem */
+        animation: scorePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes scorePulse {
+        0%, 100% { text-shadow: 0 0 20px currentColor; }
+        50% { text-shadow: 0 0 50px currentColor; }
+    }
+
+    .score-safe {
+        color: #00ff9c;
+    }
+
+    .score-suspicious {
+        color: #ffaa00;
+    }
+
+    .score-malicious {
+        color: #ff4d6d;
+    }
+
+    .progress-container {
+        width: 100%;
+        max-width: 400px;              /* REDUCED from 500px */
+        margin: 1.5rem auto;           /* REDUCED from 2rem */
+    }
+
+    .progress-bar {
+        width: 100%;
+        height: 16px;                  /* REDUCED from 20px */
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;            /* REDUCED from 10px */
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #00ff9c, #bf40bf);
+        border-radius: 8px;            /* REDUCED from 10px */
+        transition: width 0.5s ease;
+    }
+
+    .verdict-display {
+        display: flex;
+        justify-content: center;
+        gap: 1.5rem;                   /* REDUCED from 2rem */
+        flex-wrap: wrap;
+        margin-top: 1.5rem;            /* REDUCED from 2rem */
+    }
+
+    .verdict-item {
+        text-align: center;
+    }
+
+    .verdict-label {
+        color: var(--text-secondary);
+        font-size: 0.85rem;            /* REDUCED from 0.9rem */
+        margin-bottom: 0.4rem;         /* REDUCED from 0.5rem */
+    }
+
+    .verdict-value {
+        font-size: 1.5rem;             /* REDUCED from 1.8rem */
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Breakdown Card */
+    .breakdown-card {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(191, 64, 191, 0.3);
+        border-radius: 24px;            /* REDUCED from 28px */
+        padding: 20px;                  /* REDUCED from 2rem */
+        margin-bottom: 20px;            /* REDUCED from 2.5rem */
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .breakdown-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 16px;            /* REDUCED from 2rem */
+        color: #bf40bf;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.1rem;              /* REDUCED from 1.2rem */
+    }
+
+    .breakdown-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); /* REDUCED from 250px */
+        gap: 16px;                      /* REDUCED from 1.5rem */
+    }
+
+    .breakdown-item {
+        padding: 12px;                  /* REDUCED from 1rem */
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 14px;            /* REDUCED from 16px */
+        border-left: 3px solid #00ff9c;
+    }
+
+    .breakdown-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #00ff9c;
+        font-size: 0.85rem;            /* REDUCED from 0.9rem */
+        margin-bottom: 0.6rem;          /* REDUCED from 0.8rem */
+    }
+
+    .breakdown-score {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;                    /* REDUCED from 1rem */
+    }
+
+    .breakdown-value {
+        font-size: 1.3rem;              /* REDUCED from 1.5rem */
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        min-width: 45px;                /* REDUCED from 50px */
+    }
+
+    .breakdown-bar {
+        flex: 1;
+        height: 5px;                    /* REDUCED from 6px */
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .breakdown-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #00ff9c, #bf40bf);
+        border-radius: 3px;
+        transition: width 0.5s ease;
+    }
+
+    /* History Table */
+    .history-section {
+        position: relative;
+        z-index: 10;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(0, 255, 156, 0.2);
+        border-radius: 24px;            /* REDUCED from 28px */
+        padding: 20px;                  /* REDUCED from 2rem */
+        width: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .history-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 16px;            /* REDUCED from 2rem */
+        color: #00ff9c;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.1rem;              /* REDUCED from 1.2rem */
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 14px;            /* REDUCED from 16px */
+        width: 100%;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1100px;              /* REDUCED from 1200px */
+    }
+
+    .history-table th {
+        text-align: left;
+        padding: 0.8rem;                /* REDUCED from 1rem */
+        color: #00ff9c;
+        font-weight: 600;
+        font-size: 0.8rem;              /* REDUCED from 0.85rem */
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(0, 255, 156, 0.2);
+        position: sticky;
+        top: 0;
+        background: rgba(11, 18, 33, 0.95);
+        backdrop-filter: blur(10px);
+    }
+
+    .history-table td {
+        padding: 0.8rem;                /* REDUCED from 1rem */
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;             /* REDUCED from 0.9rem */
+    }
+
+    .history-table tr {
+        transition: all 0.3s ease;
+        animation: rowFadeIn 0.5s ease forwards;
+    }
+
+    .history-table tr:hover {
+        background: rgba(0, 255, 156, 0.05);
+    }
+
+    @keyframes rowFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .history-verdict {
+        padding: 0.25rem 0.6rem;        /* REDUCED from 0.3rem 0.8rem */
+        border-radius: 30px;
+        font-size: 0.7rem;              /* REDUCED from 0.75rem */
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        display: inline-block;
+    }
+
+    .verdict-safe {
+        background: rgba(0, 255, 156, 0.15);
+        border: 1px solid #00ff9c;
+        color: #00ff9c;
+    }
+
+    .verdict-suspicious {
+        background: rgba(255, 170, 0, 0.15);
+        border: 1px solid #ffaa00;
+        color: #ffaa00;
+    }
+
+    .verdict-malicious {
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        color: #ff4d6d;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+        .breakdown-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .final-score {
+            font-size: 4rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .risk-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .header-title h1 {
+            font-size: 1.6rem;
+        }
+        
+        .final-score {
+            font-size: 3.5rem;
+        }
+        
+        .verdict-display {
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .verdict-value {
+            font-size: 1.3rem;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .risk-container {
+            padding: 12px;
+        }
+        
+        .breakdown-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .input-card,
+        .result-card,
+        .breakdown-card,
+        .history-section {
+            padding: 16px;
+        }
+        
+        .final-score {
+            font-size: 3rem;
+        }
+    }
+</style>
+
+<div class="risk-container">
+    <!-- Animated Background -->
+    <div class="risk-bg">
+        <div class="gradient-wave"></div>
+        <div class="gradient-wave"></div>
+        <div class="gradient-wave"></div>
+        <div class="moving-grid"></div>
+    </div>
+
+    <!-- Header Card -->
+    <div class="risk-header">
+        <div class="header-title">
+            <h1>RISK SCORE AGGREGATOR</h1>
+            <p>Combine multi-phase scan intelligence into unified risk score</p>
+        </div>
+        <div class="risk-badge">
+            <span class="badge-pulse"></span>
+            <span class="badge-text">ACTIVE</span>
+        </div>
+    </div>
+
+    <!-- Input Card -->
+    <div class="input-card">
+        <div class="input-header">
+            <i class="fas fa-calculator"></i>
+            <span>SCAN INPUTS</span>
+        </div>
+        
+        <!-- 3×2 Grid for 6 input fields -->
+        <div class="risk-input-grid">
+            <div class="input-group">
+                <label class="input-label"><i class="fas fa-envelope"></i> Email Scan ID</label>
+                <input type="text" id="emailId" class="risk-input" placeholder="e.g., EMAIL-123">
+            </div>
+            <div class="input-group">
+                <label class="input-label"><i class="fas fa-link"></i> URL Scan ID</label>
+                <input type="text" id="urlId" class="risk-input" placeholder="e.g., URL-456">
+            </div>
+            <div class="input-group">
+                <label class="input-label"><i class="fas fa-network-wired"></i> Network Scan ID</label>
+                <input type="text" id="networkId" class="risk-input" placeholder="e.g., NET-789">
+            </div>
+            <div class="input-group">
+                <label class="input-label"><i class="fas fa-paperclip"></i> Attachment Scan ID</label>
+                <input type="text" id="attachmentId" class="risk-input" placeholder="e.g., ATT-321">
+            </div>
+            <div class="input-group">
+                <label class="input-label"><i class="fas fa-brain"></i> AI Detection ID</label>
+                <input type="text" id="aiId" class="risk-input" placeholder="e.g., AI-654">
+            </div>
+            <div class="input-group">
+                <label class="input-label"><i class="fas fa-image"></i> Image Scan ID</label>
+                <input type="text" id="imageId" class="risk-input" placeholder="e.g., IMG-987">
+            </div>
+        </div>
+        
+        <!-- Button -->
+        <div class="risk-actions">
+            <button class="calc-btn" id="calcScoreBtn">
+                <i class="fas fa-shield-alt"></i>
+                CALCULATE SCORE
+            </button>
+        </div>
+    </div>
+
+    <!-- Result Card -->
+    <div class="result-card">
+        <div class="result-header">
+            <i class="fas fa-chart-pie"></i> AGGREGATED RISK SCORE
+        </div>
+        <div class="score-display">
+            <div class="final-score score-suspicious" id="finalScore">0</div>
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="verdict-display">
+            <div class="verdict-item">
+                <div class="verdict-label">VERDICT</div>
+                <div class="verdict-value" id="finalVerdict">—</div>
+            </div>
+            <div class="verdict-item">
+                <div class="verdict-label">CONFIDENCE</div>
+                <div class="verdict-value" id="finalConfidence">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breakdown Card -->
+    <div class="breakdown-card">
+        <div class="breakdown-header">
+            <i class="fas fa-chart-bar"></i>
+            <span>SCORE BREAKDOWN</span>
+        </div>
+        <div class="breakdown-grid" id="breakdownList">
+            <!-- Dynamic breakdown items will be inserted here -->
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="history-section">
+        <div class="history-header">
+            <i class="fas fa-history"></i>
+            <span>PAST AGGREGATIONS</span>
+        </div>
+        <div class="table-wrapper">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Phases Used</th>
+                        <th>Email</th>
+                        <th>URL</th>
+                        <th>Network</th>
+                        <th>Attachment</th>
+                        <th>AI</th>
+                        <th>Image</th>
+                        <th>Final Score</th>
+                        <th>Verdict</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody id="aggregationTable">
+                    <tr>
+                        <td colspan="11" style="text-align: center; color: #a0aec0;">No history available</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/risk_score.js') }}"></script>
+{% endblock %}

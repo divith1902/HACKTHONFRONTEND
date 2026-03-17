@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard - AI-Powered SOC Platform</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* Reset & Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #050812;
+            --bg-secondary: #0b1221;
+            --bg-tertiary: #0f172a;
+            --neon-blue: #3aa0ff;
+            --neon-blue-light: #64c5ff;
+            --malicious: #ff4d6d;
+            --suspicious: #ffaa00;
+            --safe: #00ffd0;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(58, 160, 255, 0.2);
+            --text-primary: #ffffff;
+            --text-secondary: #a0aec0;
+            --cyber-glow: 0 0 20px rgba(58, 160, 255, 0.3);
+            --font-primary: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --transition-fast: 0.2s ease;
+            --transition-normal: 0.3s ease;
+            --transition-slow: 0.5s ease;
+            --border-radius-sm: 8px;
+            --border-radius-md: 12px;
+            --border-radius-lg: 16px;
+            --border-radius-xl: 20px;
+            --border-radius-xxl: 30px;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: var(--font-primary);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        /* Cyber Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(58, 160, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(58, 160, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Animated Cyber Lines */
+        .cyber-lines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.3;
+        }
+
+        .cyber-lines::before,
+        .cyber-lines::after {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+            animation: scan 8s linear infinite;
+        }
+
+        .cyber-lines::after {
+            top: 50%;
+            animation-delay: -4s;
+            opacity: 0.5;
+        }
+
+        @keyframes scan {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+
+        /* App Container */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: rgba(11, 18, 33, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            padding: 2rem 1rem;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-blue) var(--bg-secondary);
+            box-shadow: 10px 0 30px -15px rgba(0, 0, 0, 0.7);
+            z-index: 10;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--neon-blue);
+            border-radius: 4px;
+        }
+
+        /* Logo Area */
+        .logo-container {
+            padding: 1rem 1.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff, var(--neon-blue-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-family: var(--font-mono);
+            letter-spacing: 2px;
+        }
+
+        .logo-badge {
+            font-size: 0.7rem;
+            background: rgba(58, 160, 255, 0.2);
+            color: var(--neon-blue-light);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+            border: 1px solid var(--glass-border);
+            font-family: var(--font-mono);
+        }
+
+        .logo-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.3rem;
+            letter-spacing: 2px;
+        }
+
+        /* Navigation Menu */
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-section {
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 1rem 1.5rem 0.5rem;
+            font-weight: 600;
+        }
+
+        .nav-item {
+            margin-bottom: 0.3rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1.5rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: all var(--transition-normal);
+            border: 1px solid transparent;
+        }
+
+        .nav-link i {
+            width: 24px;
+            font-size: 1.1rem;
+            margin-right: 12px;
+            color: var(--neon-blue);
+            transition: all var(--transition-normal);
+        }
+
+        .nav-link:hover {
+            background: rgba(58, 160, 255, 0.1);
+            border-color: var(--glass-border);
+            color: #ffffff;
+            transform: translateX(5px);
+            box-shadow: var(--cyber-glow);
+        }
+
+        .nav-link:hover i {
+            color: var(--neon-blue-light);
+            transform: scale(1.1);
+        }
+
+        .nav-link.active {
+            background: rgba(58, 160, 255, 0.15);
+            border-color: var(--neon-blue);
+            color: #ffffff;
+            box-shadow: var(--cyber-glow);
+        }
+
+        .nav-link.active i {
+            color: var(--neon-blue-light);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 2rem;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1rem 1.5rem;
+            background: rgba(11, 18, 33, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ffffff, var(--neon-blue-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-family: var(--font-mono);
+            margin-bottom: 0;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--safe);
+            box-shadow: 0 0 10px var(--safe);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.warning {
+            background: var(--suspicious);
+            box-shadow: 0 0 10px var(--suspicious);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .datetime {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: var(--neon-blue-light);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            background: rgba(11, 18, 33, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast-success {
+            border-left: 4px solid var(--safe);
+        }
+
+        .toast-error {
+            border-left: 4px solid var(--malicious);
+        }
+
+        .toast-warning {
+            border-left: 4px solid var(--suspicious);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 80px;
+                padding: 2rem 0.5rem;
+            }
+            
+            .logo-container {
+                padding: 1rem 0;
+                text-align: center;
+            }
+            
+            .logo {
+                font-size: 1.2rem;
+            }
+            
+            .logo-badge, .logo-sub {
+                display: none;
+            }
+            
+            .nav-link span {
+                display: none;
+            }
+            
+            .nav-link i {
+                margin-right: 0;
+                font-size: 1.3rem;
+            }
+            
+            .nav-section {
+                text-align: center;
+                padding: 1rem 0 0.5rem;
+            }
+            
+            .main-content {
+                margin-left: 80px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform var(--transition-normal);
+                width: 280px;
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .top-bar {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+            
+            .status-bar {
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Utilities */
+        .text-glow {
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mt-4 { margin-top: 2rem; }
+        
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 2rem; }
+
+        .flex { display: flex; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .flex-center { display: flex; justify-content: center; align-items: center; }
+        .gap-1 { gap: 0.5rem; }
+        .gap-2 { gap: 1rem; }
+        .gap-3 { gap: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div class="cyber-lines"></div>
+    
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <div class="logo">
+                    PHISH<span style="color: var(--neon-blue-light);">GUARD</span>
+                    <span class="logo-badge">SOC</span>
+                </div>
+                <div class="logo-sub">SECURITY OPERATIONS CENTER</div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-section">CORE</li>
+                <li class="nav-item">
+                    <a href="/dashboard" class="nav-link">
+                        <i class="fas fa-shield"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                
+                <li class="nav-section mt-3">DETECTION MODULES</li>
+                <li class="nav-item">
+                    <a href="/email-scan" class="nav-link">
+                        <i class="fas fa-envelope"></i>
+                        <span>Email Scan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/url-intel" class="nav-link">
+                        <i class="fas fa-link"></i>
+                        <span>URL Intelligence</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/network-scan" class="nav-link">
+                        <i class="fas fa-network-wired"></i>
+                        <span>Network Scan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/attachment" class="nav-link">
+                        <i class="fas fa-paperclip"></i>
+                        <span>Attachment Scan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/ai-detection" class="nav-link">
+                        <i class="fas fa-brain"></i>
+                        <span>AI Detection</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/image-analysis" class="nav-link">
+                        <i class="fas fa-image"></i>
+                        <span>Image Analysis</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/detection_rules" class="nav-link">
+                        <i class="fas fa-camera"></i>
+                        <span>DETECTION RULES</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/ml_classifier" class="nav-link">
+                        <i class="fas fa-filter"></i>
+                        <span>ML CLASSIFIRE</span>
+                    </a>
+                </li>
+                <li class="nav-section mt-3">MONITORING</li>
+                </li class="nav-item">
+                    <a href="/platform_monitor" class="nav-link">
+                        <i class="fas fa-laptop"></i>
+                        <span>PLATFORM MONITOR</span>
+                    </a>
+                </li>
+                </li class="nav-item">
+                    <a href="/live_monitor" class="nav-link">
+                        <i class="fas fa-bold"></i>
+                        <span>LIVE MONITOR</span>
+                    </a>
+                </li>
+                </li class="nav-item">
+                    <a href="/alerts" class="nav-link">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>ALERT & ADUIT</span>
+                    </a>
+                </li>
+                </li class="nav-item">
+                    <a href="/risk_score" class="nav-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>RISK SCORE</span>
+                    </a>
+                </li>
+                </li class="nav-item">
+                    <a href="/extension" class="nav-link">
+                        <i class="fas fa-puzzle-piece"></i>
+                        <span>EXTENSION</span>
+                    </a>
+                </li>
+                <li class="nav-section mt-3">INTELLIGENCE</li>
+                </li class="nav-item">
+                    <a href="/threat_explain" class="nav-link">
+                        <i class="fas fa-bug"></i>
+                        <span>THREAT EXPLAIN</span>
+                    </a>
+                </li>
+                <li class="nav-section mt-3">ADMINISTRATION</li>
+                </li class="nav-item">
+                    <a href="/model_mgmt" class="nav-link">
+                        <i class="fas fa-sitemap"></i>
+                        <span>MODEL MANAGEMENT</span>
+                    </a>
+                </li>
+                </li class="nav-item">
+                    <a href="/architecture" class="nav-link">
+                        <i class="fas fa-drafting-compass"></i>
+                        <span>ARCHITECTURE</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <h1 class="page-title">{% block page_title %}SOC DASHBOARD{% endblock %}</h1>
+                <div class="status-bar">
+                    <div class="status-item">
+                        <span class="status-dot"></span>
+                        <span>System Online</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-dot warning"></span>
+                        <span>3 Active Alerts</span>
+                    </div>
+                    <div class="datetime" id="datetime"></div>
+                </div>
+            </div>
+
+            <!-- Content Block -->
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        // Real-time clock
+        function updateDateTime() {
+            const now = new Date();
+            const options = { 
+                year: 'numeric', 
+                month: '2-digit', 
+                day: '2-digit', 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                hour12: false 
+            };
+            const datetimeEl = document.getElementById('datetime');
+            if (datetimeEl) {
+                datetimeEl.textContent = now.toLocaleString('en-US', options);
+            }
+        }
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        // Active link highlighting
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            navLinks.forEach(link => {
+                const href = link.getAttribute('href');
+                if (href === currentPath || (currentPath === '/' && href === '/dashboard')) {
+                    link.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

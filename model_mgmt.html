@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+
+{% block page_title %}MODEL MANAGEMENT{% endblock %}
+
+{% block content %}
+<style>
+    /* Model Management Specific Styles - Scoped Only */
+    .model-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 100%;
+        box-sizing: border-box;
+        position: relative;
+        z-index: 10;
+    }
+
+    /* ========================================
+       Card Size Control
+       ======================================== */
+    .model-container .glass-card {
+        position: relative;
+        border-radius: 18px;
+        overflow: hidden;
+        background: rgba(11, 18, 33, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(58, 160, 255, 0.2);
+        width: 100%;
+        box-sizing: border-box;
+        z-index: 1;
+    }
+
+    /* Specific card padding */
+    .model-container .retrain-card {
+        padding: 14px;
+    }
+
+    .model-container .feedback-card,
+    .model-container .version-card,
+    .model-container .queue-card {
+        padding: 18px;
+    }
+
+    /* ========================================
+       Snake Border Animation - Different colors per card
+       ======================================== */
+    .model-container .glass-card::before {
+        content: "";
+        position: absolute;
+        inset: -2px;
+        border-radius: inherit;
+        animation: snakeMove 4s linear infinite;
+        z-index: -1;
+        opacity: 0.8;
+    }
+
+    .model-container .glass-card::after {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        background: rgba(11, 18, 33, 0.95);
+        border-radius: 16px;
+        z-index: -1;
+    }
+
+    /* Feedback Card - Blue/Purple gradient */
+    .model-container .feedback-card::before {
+        background: linear-gradient(90deg, transparent, #3aa0ff, #8a2be2, transparent);
+    }
+
+    /* Retrain Card - Green/Cyan gradient */
+    .model-container .retrain-card::before {
+        background: linear-gradient(90deg, transparent, #00ff88, #00ccff, transparent);
+    }
+
+    /* Version Card - Orange/Red gradient */
+    .model-container .version-card::before {
+        background: linear-gradient(90deg, transparent, #ffaa00, #ff4d6d, transparent);
+    }
+
+    /* Queue Card - Cyan/Purple gradient */
+    .model-container .queue-card::before {
+        background: linear-gradient(90deg, transparent, #00ffcc, #9966ff, transparent);
+    }
+
+    @keyframes snakeMove {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    /* ========================================
+       Card Headers
+       ======================================== */
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        padding-bottom: 12px;
+    }
+
+    .card-header i {
+        font-size: 1.3rem;
+    }
+
+    .card-header h3 {
+        font-size: 1.1rem;
+        font-family: 'JetBrains Mono', monospace;
+        margin: 0;
+        font-weight: 600;
+    }
+
+    /* Feedback Card header colors */
+    .feedback-card .card-header i,
+    .feedback-card .card-header h3 {
+        color: #8a2be2;
+    }
+
+    /* Retrain Card header colors */
+    .retrain-card .card-header i,
+    .retrain-card .card-header h3 {
+        color: #00ff88;
+    }
+
+    /* Version Card header colors */
+    .version-card .card-header i,
+    .version-card .card-header h3 {
+        color: #ffaa00;
+    }
+
+    /* Queue Card header colors */
+    .queue-card .card-header i,
+    .queue-card .card-header h3 {
+        color: #00ffcc;
+    }
+
+    /* ========================================
+       Feedback Label Section
+       ======================================== */
+    .feedback-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .url-input {
+        flex: 2;
+        min-width: 250px;
+        padding: 10px 14px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(138, 43, 226, 0.3);
+        border-radius: 12px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+
+    .url-input:focus {
+        outline: none;
+        border-color: #8a2be2;
+        box-shadow: 0 0 20px rgba(138, 43, 226, 0.3);
+    }
+
+    .label-select {
+        flex: 1;
+        min-width: 150px;
+        padding: 10px 14px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(138, 43, 226, 0.3);
+        border-radius: 12px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+        cursor: pointer;
+    }
+
+    .label-select option {
+        background: #0b1221;
+        color: #ffffff;
+    }
+
+    .feedback-btn {
+        padding: 10px 24px;
+        background: linear-gradient(135deg, #8a2be2, #3aa0ff);
+        border: none;
+        border-radius: 30px;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .feedback-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 30px rgba(138, 43, 226, 0.5);
+    }
+
+    .feedback-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    /* ========================================
+       Retrain Section
+       ======================================== */
+    .retrain-row {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .retrain-info {
+        flex: 1;
+        color: #a0aec0;
+        font-size: 0.9rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .retrain-info span {
+        color: #00ff88;
+        font-weight: 600;
+    }
+
+    .retrain-btn {
+        padding: 10px 28px;
+        background: linear-gradient(135deg, #00ff88, #00ccff);
+        border: none;
+        border-radius: 30px;
+        color: #050812;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .retrain-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+    }
+
+    .retrain-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    /* ========================================
+       Tables Styling
+       ======================================== */
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 14px;
+        width: 100%;
+        margin-top: 12px;
+    }
+
+    .model-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 700px;
+    }
+
+    .model-table th {
+        text-align: left;
+        padding: 12px 12px;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    .model-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #e0e0e0;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;
+    }
+
+    .model-table tr {
+        transition: all 0.3s ease;
+    }
+
+    .model-table tr:hover {
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .active-badge {
+        padding: 4px 10px;
+        background: rgba(0, 255, 136, 0.15);
+        border: 1px solid #00ff88;
+        border-radius: 30px;
+        color: #00ff88;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .inactive-badge {
+        padding: 4px 10px;
+        background: rgba(255, 77, 109, 0.15);
+        border: 1px solid #ff4d6d;
+        border-radius: 30px;
+        color: #ff4d6d;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 30px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .status-pending {
+        background: rgba(255, 170, 0, 0.15);
+        border: 1px solid #ffaa00;
+        color: #ffaa00;
+    }
+
+    .status-processing {
+        background: rgba(58, 160, 255, 0.15);
+        border: 1px solid #3aa0ff;
+        color: #3aa0ff;
+    }
+
+    .status-completed {
+        background: rgba(0, 255, 136, 0.15);
+        border: 1px solid #00ff88;
+        color: #00ff88;
+    }
+
+    .metric-highlight {
+        color: #00ff88;
+        font-weight: 600;
+    }
+
+    /* ========================================
+       Empty State
+       ======================================== */
+    .empty-state {
+        text-align: center;
+        padding: 30px;
+        color: #a0aec0;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+    }
+
+    /* ========================================
+       Responsive
+       ======================================== */
+    @media (max-width: 768px) {
+        .model-container {
+            padding: 12px;
+        }
+        
+        .feedback-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .retrain-row {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .retrain-btn {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .feedback-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="model-container">
+    <!-- ======================================== -->
+    <!-- Card 1: Feedback Label (Wide Medium) -->
+    <!-- ======================================== -->
+    <div class="glass-card feedback-card">
+        <div class="card-header">
+            <i class="fas fa-tag"></i>
+            <h3>FEEDBACK LABEL</h3>
+        </div>
+        <div class="feedback-row">
+            <input type="text" id="feedbackUrl" class="url-input" placeholder="Enter URL or scan ID...">
+            <select id="feedbackLabel" class="label-select">
+                <option value="safe">SAFE</option>
+                <option value="suspicious" selected>SUSPICIOUS</option>
+                <option value="malicious">MALICIOUS</option>
+            </select>
+            <button class="feedback-btn" id="submitFeedbackBtn">
+                <i class="fas fa-paper-plane"></i>
+                SUBMIT FEEDBACK
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================== -->
+    <!-- Card 2: Retrain Model (Wide Small) -->
+    <!-- ======================================== -->
+    <div class="glass-card retrain-card">
+        <div class="card-header">
+            <i class="fas fa-sync-alt"></i>
+            <h3>RETRAIN MODEL</h3>
+        </div>
+        <div class="retrain-row">
+            <div class="retrain-info">
+                <span id="feedbackCount">127</span> new feedback samples • Last retrain: <span id="lastRetrain">2 hours ago</span>
+            </div>
+            <button class="retrain-btn" id="retrainBtn">
+                <i class="fas fa-play"></i>
+                START RETRAINING
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================== -->
+    <!-- Card 3: Model Version History (Wide Medium) -->
+    <!-- ======================================== -->
+    <div class="glass-card version-card">
+        <div class="card-header">
+            <i class="fas fa-history"></i>
+            <h3>MODEL VERSION HISTORY</h3>
+        </div>
+        <div class="table-wrapper">
+            <table class="model-table">
+                <thead>
+                    <tr>
+                        <th>Version</th>
+                        <th>Accuracy</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1 Score</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="versionTable">
+                    <tr>
+                        <td colspan="6" class="empty-state">Loading version history...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ======================================== -->
+    <!-- Card 4: Feedback Queue (Wide Medium) -->
+    <!-- ======================================== -->
+    <div class="glass-card queue-card">
+        <div class="card-header">
+            <i class="fas fa-queue"></i>
+            <h3>FEEDBACK QUEUE</h3>
+        </div>
+        <div class="table-wrapper">
+            <table class="model-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>URL</th>
+                        <th>Label</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody id="queueTable">
+                    <tr>
+                        <td colspan="5" class="empty-state">Loading queue...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/model_mgm.js') }}"></script>
+{% endblock %}

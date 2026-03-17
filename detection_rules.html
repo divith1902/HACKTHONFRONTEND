@@ -1,0 +1,734 @@
+{% extends "base.html" %}
+
+{% block page_title %}DETECTION RULES{% endblock %}
+
+{% block content %}
+<style>
+    /* Detection Rules Dashboard - Neon Purple/Cyan Theme */
+    :root {
+        --neon-purple: #b829e0;
+        --neon-purple-light: #d44cff;
+        --neon-cyan: #00f0ff;
+        --neon-cyan-light: #7ff5ff;
+        --neon-red: #ff3b3b;
+        --neon-red-light: #ff6b6b;
+        --neon-yellow: #ffd966;
+        --neon-green: #00ffb3;
+        --glass-bg-dark: rgba(18, 12, 28, 0.7);
+        --glass-border-purple: rgba(184, 41, 224, 0.3);
+        --glass-border-cyan: rgba(0, 240, 255, 0.3);
+        --glow-purple: 0 0 20px rgba(184, 41, 224, 0.5);
+        --glow-cyan: 0 0 20px rgba(0, 240, 255, 0.5);
+    }
+
+    .rules-dashboard {
+        position: relative;
+        padding: 2rem 0;
+        min-height: calc(100vh - 200px);
+    }
+
+    /* Animated Background */
+    .rules-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.1;
+    }
+
+    .bg-grid {
+        position: absolute;
+        width: 200%;
+        height: 200%;
+        top: -50%;
+        left: -50%;
+        background-image: 
+            linear-gradient(var(--neon-purple) 1px, transparent 1px),
+            linear-gradient(90deg, var(--neon-purple) 1px, transparent 1px);
+        background-size: 50px 50px;
+        transform: rotate(15deg);
+        animation: gridMove 60s linear infinite;
+    }
+
+    .bg-cyan-line {
+        position: absolute;
+        width: 2px;
+        height: 100%;
+        background: linear-gradient(180deg, transparent, var(--neon-cyan), transparent);
+        left: 20%;
+        animation: lineFloat 8s ease-in-out infinite;
+    }
+
+    @keyframes gridMove {
+        0% { transform: rotate(15deg) translate(0, 0); }
+        100% { transform: rotate(15deg) translate(-50px, -50px); }
+    }
+
+    @keyframes lineFloat {
+        0%, 100% { transform: translateY(-10%); opacity: 0.3; }
+        50% { transform: translateY(10%); opacity: 0.8; }
+    }
+
+    /* Header Section */
+    .rules-header {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2.5rem;
+        padding: 1rem 2rem;
+        background: var(--glass-bg-dark);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border-purple);
+        border-radius: 20px;
+        box-shadow: var(--glow-purple);
+    }
+
+    .header-title h1 {
+        font-size: 2.2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #fff, var(--neon-purple-light), var(--neon-cyan));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-family: 'JetBrains Mono', monospace;
+        margin-bottom: 0.3rem;
+    }
+
+    .header-title p {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        letter-spacing: 1px;
+    }
+
+    .live-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.6rem 1.5rem;
+        background: rgba(0, 240, 255, 0.1);
+        border: 1px solid var(--neon-cyan);
+        border-radius: 40px;
+    }
+
+    .live-dot {
+        width: 12px;
+        height: 12px;
+        background: var(--neon-cyan);
+        border-radius: 50%;
+        box-shadow: 0 0 15px var(--neon-cyan);
+        animation: livePulse 1.5s ease-in-out infinite;
+    }
+
+    .live-text {
+        color: var(--neon-cyan);
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        letter-spacing: 2px;
+    }
+
+    @keyframes livePulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.2); }
+    }
+
+    /* Rule Scanner Card */
+    .scanner-card {
+        position: relative;
+        z-index: 10;
+        background: var(--glass-bg-dark);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 2px solid transparent;
+        border-radius: 30px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        animation: borderPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes borderPulse {
+        0%, 100% { 
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 30px rgba(184, 41, 224, 0.3);
+        }
+        50% { 
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 50px rgba(0, 240, 255, 0.4);
+        }
+    }
+
+    .scanner-title {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        color: var(--neon-cyan);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.1rem;
+    }
+
+    .scanner-title i {
+        font-size: 1.4rem;
+        color: var(--neon-purple);
+        filter: drop-shadow(0 0 10px var(--neon-purple));
+    }
+
+    .scanner-input-group {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .scanner-input {
+        flex: 1;
+        padding: 1.2rem 1.8rem;
+        background: rgba(0, 0, 0, 0.4);
+        border: 2px solid var(--glass-border-purple);
+        border-radius: 60px;
+        color: #fff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .scanner-input:focus {
+        outline: none;
+        border-color: var(--neon-cyan);
+        box-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+    }
+
+    .scanner-input::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+    }
+
+    .run-btn {
+        position: relative;
+        padding: 1.2rem 3rem;
+        background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+        border: none;
+        border-radius: 60px;
+        color: #fff;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 600;
+        font-size: 1.1rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        cursor: pointer;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 0 30px rgba(184, 41, 224, 0.5);
+    }
+
+    .run-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 50px rgba(0, 240, 255, 0.7);
+    }
+
+    .run-btn.scanning {
+        animation: scanning 1.5s ease-in-out infinite;
+    }
+
+    @keyframes scanning {
+        0% { box-shadow: 0 0 30px var(--neon-purple); }
+        50% { box-shadow: 0 0 70px var(--neon-cyan); }
+        100% { box-shadow: 0 0 30px var(--neon-purple); }
+    }
+
+    .btn-glow {
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        animation: btnShine 3s infinite;
+    }
+
+    @keyframes btnShine {
+        0% { left: -100%; }
+        20% { left: 100%; }
+        100% { left: 100%; }
+    }
+
+    /* Risk Score Card */
+    .risk-score-container {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        justify-content: center;
+        margin-bottom: 2.5rem;
+    }
+
+    .risk-card {
+        width: 300px;
+        background: var(--glass-bg-dark);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border-purple);
+        border-radius: 40px;
+        padding: 2rem;
+        text-align: center;
+    }
+
+    .risk-title {
+        color: var(--neon-cyan);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.2rem;
+        margin-bottom: 1.5rem;
+        letter-spacing: 2px;
+    }
+
+    .progress-circle {
+        width: 180px;
+        height: 180px;
+        margin: 0 auto 1.5rem;
+        position: relative;
+    }
+
+    .progress-circle svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .progress-circle-bg {
+        stroke: rgba(255, 255, 255, 0.1);
+        stroke-width: 8;
+        fill: none;
+    }
+
+    .progress-circle-fill {
+        stroke: var(--neon-green);
+        stroke-width: 8;
+        fill: none;
+        stroke-linecap: round;
+        stroke-dasharray: 503;
+        stroke-dashoffset: calc(503 - (503 * 0) / 100);
+        filter: drop-shadow(0 0 10px currentColor);
+        transition: stroke-dashoffset 0.8s ease, stroke 0.3s ease;
+    }
+
+    .score-value {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 3rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--neon-green);
+        text-shadow: 0 0 20px currentColor;
+    }
+
+    .score-label {
+        font-size: 1rem;
+        color: var(--text-secondary);
+        letter-spacing: 2px;
+    }
+
+    /* Triggered Rules Panel */
+    .triggered-panel {
+        position: relative;
+        z-index: 10;
+        background: var(--glass-bg-dark);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border-cyan);
+        border-radius: 30px;
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+    }
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .panel-header h2 {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        color: var(--neon-cyan);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.4rem;
+    }
+
+    .panel-header h2 i {
+        color: var(--neon-purple);
+        filter: drop-shadow(0 0 10px var(--neon-purple));
+    }
+
+    .triggered-count {
+        padding: 0.4rem 1.2rem;
+        background: rgba(255, 59, 59, 0.15);
+        border: 1px solid var(--neon-red);
+        border-radius: 40px;
+        color: var(--neon-red);
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .triggered-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .triggered-rule {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.2rem;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid transparent;
+        border-radius: 20px;
+        transition: all 0.3s ease;
+        animation: ruleGlow 2s ease-in-out infinite;
+    }
+
+    @keyframes ruleGlow {
+        0%, 100% { 
+            border-color: rgba(255, 59, 59, 0.3);
+            box-shadow: 0 0 20px rgba(255, 59, 59, 0.2);
+        }
+        50% { 
+            border-color: rgba(255, 59, 59, 0.8);
+            box-shadow: 0 0 40px rgba(255, 59, 59, 0.5);
+        }
+    }
+
+    .rule-icon {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(184, 41, 224, 0.1);
+        border-radius: 50%;
+        color: var(--neon-purple);
+    }
+
+    .rule-details {
+        flex: 1;
+    }
+
+    .rule-name-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .rule-name {
+        font-weight: 600;
+        color: #fff;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .severity-badge {
+        padding: 0.2rem 0.8rem;
+        border-radius: 30px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .severity-low {
+        background: rgba(0, 255, 179, 0.15);
+        border: 1px solid var(--neon-green);
+        color: var(--neon-green);
+    }
+
+    .severity-medium {
+        background: rgba(255, 217, 102, 0.15);
+        border: 1px solid var(--neon-yellow);
+        color: var(--neon-yellow);
+    }
+
+    .severity-high {
+        background: rgba(255, 59, 59, 0.15);
+        border: 1px solid var(--neon-red);
+        color: var(--neon-red);
+    }
+
+    .rule-points {
+        padding: 0.2rem 0.8rem;
+        background: rgba(0, 240, 255, 0.1);
+        border: 1px solid var(--neon-cyan);
+        border-radius: 30px;
+        color: var(--neon-cyan);
+        font-size: 0.8rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .rule-desc {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    /* Full Rule Registry */
+    .rules-registry {
+        position: relative;
+        z-index: 10;
+        background: var(--glass-bg-dark);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border-purple);
+        border-radius: 30px;
+        padding: 2rem;
+    }
+
+    .registry-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .registry-header h2 {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        color: var(--neon-purple);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.4rem;
+    }
+
+    .registry-header h2 i {
+        color: var(--neon-cyan);
+        filter: drop-shadow(0 0 10px var(--neon-cyan));
+    }
+
+    .rule-count {
+        color: var(--text-secondary);
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .registry-list {
+        max-height: 400px;
+        overflow-y: auto;
+        padding-right: 0.5rem;
+    }
+
+    .registry-list::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .registry-list::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 4px;
+    }
+
+    .registry-list::-webkit-scrollbar-thumb {
+        background: var(--neon-purple);
+        border-radius: 4px;
+    }
+
+    .registry-item {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 16px;
+        border: 1px solid transparent;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .registry-item:hover {
+        background: rgba(184, 41, 224, 0.1);
+        border-color: var(--neon-purple);
+        transform: translateX(5px);
+    }
+
+    .registry-item.triggered {
+        background: rgba(255, 59, 59, 0.1);
+        border-color: var(--neon-red);
+        animation: none;
+    }
+
+    .registry-item.triggered:hover {
+        background: rgba(255, 59, 59, 0.15);
+    }
+
+    .registry-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 240, 255, 0.1);
+        border-radius: 50%;
+        color: var(--neon-cyan);
+    }
+
+    .registry-info {
+        flex: 1;
+    }
+
+    .registry-name-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .registry-name {
+        font-weight: 600;
+        color: #fff;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .registry-points {
+        color: var(--neon-cyan);
+        font-size: 0.8rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .registry-desc {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .scanner-input-group {
+            flex-direction: column;
+        }
+
+        .run-btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .rules-header {
+            flex-direction: column;
+            gap: 1rem;
+            text-align: center;
+        }
+
+        .header-title h1 {
+            font-size: 1.8rem;
+        }
+
+        .triggered-rule {
+            flex-wrap: wrap;
+        }
+
+        .rule-name-row {
+            flex-wrap: wrap;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .panel-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .registry-name-row {
+            flex-wrap: wrap;
+        }
+
+        .risk-card {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="rules-dashboard">
+    <!-- Animated Background -->
+    <div class="rules-bg">
+        <div class="bg-grid"></div>
+        <div class="bg-cyan-line" style="left: 10%;"></div>
+        <div class="bg-cyan-line" style="left: 30%; animation-delay: -2s;"></div>
+        <div class="bg-cyan-line" style="left: 50%; animation-delay: -4s;"></div>
+        <div class="bg-cyan-line" style="left: 70%; animation-delay: -6s;"></div>
+        <div class="bg-cyan-line" style="left: 90%; animation-delay: -8s;"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="rules-header">
+        <div class="header-title">
+            <h1>Detection Rules Engine</h1>
+            <p>Real-time phishing rule analysis system</p>
+        </div>
+        <div class="live-badge">
+            <span class="live-dot"></span>
+            <span class="live-text">LIVE</span>
+        </div>
+    </div>
+
+    <!-- Rule Scanner Card -->
+    <div class="scanner-card">
+        <div class="scanner-title">
+            <i class="fas fa-radar"></i>
+            <span>RULE SCANNER</span>
+        </div>
+        <div class="scanner-input-group">
+            <input type="text" id="ruleUrlInput" class="scanner-input" placeholder="Enter URL to test rules..." value="https://secure-paypal-verify.com">
+            <button class="run-btn" id="runRulesBtn">
+                <i class="fas fa-play"></i>
+                <span>RUN RULES</span>
+                <div class="btn-glow"></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Risk Score Card -->
+    <div class="risk-score-container">
+        <div class="risk-card">
+            <div class="risk-title">RISK SCORE</div>
+            <div class="progress-circle">
+                <svg viewBox="0 0 180 180">
+                    <circle class="progress-circle-bg" cx="90" cy="90" r="80"></circle>
+                    <circle class="progress-circle-fill" id="riskCircle" cx="90" cy="90" r="80"></circle>
+                </svg>
+                <div class="score-value" id="riskScore">0</div>
+            </div>
+            <div class="score-label">/100</div>
+        </div>
+    </div>
+
+    <!-- Triggered Rules Panel -->
+    <div class="triggered-panel">
+        <div class="panel-header">
+            <h2>
+                <i class="fas fa-exclamation-triangle"></i>
+                TRIGGERED RULES
+            </h2>
+            <div class="triggered-count" id="triggeredCount">0</div>
+        </div>
+        <div class="triggered-list" id="triggeredList">
+            <!-- Triggered rules will be inserted here -->
+        </div>
+    </div>
+
+    <!-- Full Rule Registry -->
+    <div class="rules-registry">
+        <div class="registry-header">
+            <h2>
+                <i class="fas fa-list"></i>
+                RULE REGISTRY
+            </h2>
+            <div class="rule-count" id="totalRules">12 rules</div>
+        </div>
+        <div class="registry-list" id="registryList">
+            <!-- Rules will be inserted here -->
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/detection_rules.js') }}"></script>
+{% endblock %}
